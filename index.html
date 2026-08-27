@@ -1,0 +1,3424 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<title>架空書籍100冊 表紙アトラス生成ツール</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Archivo:wght@400;700&family=Cormorant+Garamond:ital,wght@0,500;1,400&family=Dela+Gothic+One&family=DotGothic16&family=EB+Garamond:ital,wght@0,400;0,600;1,400&family=Inter:wght@400;700&family=Kiwi+Maru:wght@500&family=M+PLUS+Rounded+1c:wght@500;800&family=Noto+Sans+JP:wght@400;900&family=Noto+Serif+JP:wght@400;700&family=Playfair+Display:wght@500;700&family=Shippori+Mincho+B1:wght@500;800&family=Space+Grotesk:wght@500;700&family=Yusei+Magic&family=Zen+Maru+Gothic:wght@500;900&family=Zen+Old+Mincho:wght@400;700&display=block">
+<style>
+  :root{ --bg:#1d1f21; --panel:#26292c; --line:#3a3f44; --fg:#e8e6e3; --dim:#9aa0a6; --acc:#6ab0f3; }
+  *{ box-sizing:border-box; }
+  body{ margin:0; background:var(--bg); color:var(--fg);
+        font-family:"Noto Sans JP",system-ui,sans-serif; font-size:13px; }
+  header{ padding:10px 14px; border-bottom:1px solid var(--line); display:flex; gap:14px; align-items:baseline; }
+  header h1{ font-size:15px; margin:0; font-weight:700; }
+  header .sub{ color:var(--dim); font-size:11px; }
+  main{ display:grid; grid-template-columns:340px 1fr 300px; height:calc(100vh - 42px); }
+  .col{ overflow:auto; padding:12px; }
+  .col + .col{ border-left:1px solid var(--line); }
+  h2{ font-size:12px; margin:14px 0 6px; color:var(--dim); font-weight:700; letter-spacing:.06em; }
+  h2:first-child{ margin-top:0; }
+  textarea{ width:100%; height:280px; background:#15171a; color:#cfe3f5; border:1px solid var(--line);
+            border-radius:4px; padding:8px; font-family:ui-monospace,Consolas,monospace; font-size:11px; line-height:1.5; }
+  button{ background:var(--panel); color:var(--fg); border:1px solid var(--line); border-radius:4px;
+          padding:6px 11px; font:inherit; cursor:pointer; }
+  button:hover:not(:disabled){ border-color:var(--acc); color:#fff; }
+  button:disabled{ opacity:.4; cursor:default; }
+  button.primary{ background:#2c5c8a; border-color:#3d7cb5; }
+  .row{ display:flex; gap:6px; flex-wrap:wrap; margin:8px 0; align-items:center; }
+  #atlasWrap{ background:#0d0e10; border:1px solid var(--line); border-radius:4px; padding:8px; overflow:auto; }
+  #atlasView{ display:block; }
+  #thumbs{ display:grid; grid-template-columns:repeat(auto-fill,minmax(58px,1fr)); gap:4px; }
+  #thumbs canvas{ width:100%; height:auto; background:#000; border:1px solid transparent; cursor:pointer; display:block; }
+  #thumbs canvas.sel{ border-color:var(--acc); }
+  #preview{ background:#0d0e10; border:1px solid var(--line); border-radius:4px; padding:8px; text-align:center; }
+  #previewCv{ max-width:100%; }
+  #log{ background:#15171a; border:1px solid var(--line); border-radius:4px; padding:6px 8px;
+        font-family:ui-monospace,Consolas,monospace; font-size:10.5px; line-height:1.6; height:170px; overflow:auto; white-space:pre-wrap; }
+  #log .warn{ color:#e8c46a; } #log .err{ color:#ef8a7d; } #log .ok{ color:#8fd18f; }
+  label.chk{ display:inline-flex; gap:5px; align-items:center; cursor:pointer; color:var(--dim); }
+  #drop{ border:1px dashed var(--line); border-radius:4px; padding:10px; text-align:center; color:var(--dim); font-size:11px; }
+  #drop.hot{ border-color:var(--acc); color:var(--acc); }
+  .meta{ color:var(--dim); font-size:11px; line-height:1.7; }
+  .meta b{ color:var(--fg); font-weight:500; }
+  #status{ color:var(--acc); font-size:11px; }
+</style>
+</head>
+<body>
+<header>
+  <h1>架空書籍100冊 表紙アトラス生成ツール</h1>
+  <span class="sub">SPEC.md v1.0 §7 準拠 / Canvas 2D / 単一HTML</span>
+  <span id="status"></span>
+</header>
+<main>
+  <div class="col">
+    <h2>books.json</h2>
+    <textarea id="json" spellcheck="false"></textarea>
+    <div class="row">
+      <button id="btnDemo">内蔵100冊を読み直す</button>
+      <button id="btnValidate">検証のみ</button>
+    </div>
+    <div class="row">
+      <button id="btnGen" class="primary">全冊生成</button>
+    </div>
+    <h2>ログ</h2>
+    <div id="log"></div>
+  </div>
+
+  <div class="col">
+    <h2>アトラス 4096 &times; 4096</h2>
+    <div class="row">
+      <label class="chk"><input type="radio" name="zoom" value="0.125" checked> 12.5%</label>
+      <label class="chk"><input type="radio" name="zoom" value="0.25"> 25%（遠景検収）</label>
+      <label class="chk"><input type="radio" name="zoom" value="0.5"> 50%</label>
+      <label class="chk"><input type="radio" name="zoom" value="1"> 100%</label>
+      <label class="chk"><input type="checkbox" id="showGrid"> マス罫</label>
+    </div>
+    <div id="atlasWrap"><canvas id="atlasView"></canvas></div>
+    <h2>サムネ一覧（クリックで選択）</h2>
+    <div id="thumbs"></div>
+  </div>
+
+  <div class="col">
+    <h2>出力</h2>
+    <div class="row">
+      <button id="btnAtlas" disabled>atlas 保存</button>
+      <button id="btnUv" disabled>uv 保存</button>
+    </div>
+    <div class="row">
+      <button id="btnMaster" disabled>選択冊マスター保存</button>
+    </div>
+    <h2>選択冊プレビュー</h2>
+    <div id="preview"><canvas id="previewCv"></canvas></div>
+    <div class="row">
+      <label class="chk"><input type="radio" name="pz" value="1" checked> 等倍</label>
+      <label class="chk"><input type="radio" name="pz" value="2"> 200%</label>
+      <label class="chk"><input type="radio" name="pz" value="0.25"> 25%</label>
+    </div>
+    <div class="meta" id="pmeta"></div>
+  </div>
+</main>
+
+<script>
+"use strict";
+/* ==========================================================================
+   架空書籍100冊 表紙アトラス生成ツール
+   SPEC.md v1.0 / §7 HTMLツール実装仕様
+   ========================================================================== */
+
+/* ===== 判型・実寸 =====  (SPEC §1 のパラメータブロック。そのまま保持する) */
+const BOOK_W_MM = 182;   // B5幅
+const BOOK_H_MM = 257;   // B5高さ
+const BOOK_D_MM = 10;    // 厚み。150ページ並製相当(本文75枚×約0.1mm+表紙)
+
+/* ===== アトラス ===== */
+const ATLAS   = 4096;
+const COLS    = 12, ROWS = 9;        // 108マス(本100+共有・予備8)
+const CELL_W  = 341, CELL_H = 455;   // floor(4096/COLS), floor(4096/ROWS)
+const PAD     = 4;                   // マス内縁。ミップにじみ対策
+const GAP     = 2;                   // 表紙と背の間
+const COVER_W = 313, COVER_H = 442;  // 表紙(導出式は§1.2)
+const SPINE_W = 17;                  // 背 = COVER_W / 182 * BOOK_D_MM
+const MASTER_SCALE = 3;              // 原稿は3倍(939×1326)で描いて縮小配置
+
+/* ===== 上のブロックから導かれるマスター寸法(3倍原稿の実px) =====
+   SPEC §1.2 の導出式そのもの。判型・厚みを変えたらここが追随する */
+const M        = MASTER_SCALE;
+const CELL_MW  = CELL_W  * M, CELL_MH = CELL_H  * M;   // 1023 × 1365
+const COVER_MW = COVER_W * M, COVER_MH = COVER_H * M;  //  939 × 1326
+const SPINE_MW = SPINE_W * M;                          //   51
+const PAD_M    = PAD * M, GAP_M = GAP * M;             //   12 /  6
+
+/* ===== 品質規定 (SPEC §1.4) ===== */
+const EDGE_EXTEND_PX   = 2;    // マス外周へのエッジ延長量(アトラスpx)。遠景ミップのにじみ防止
+const NOISE_TILE       = 256;  // 紙ノイズタイル一辺(マスターpx)
+const NOISE_SIGMA      = 10;   // ノイズ振幅。overlay合成で輝度±2〜3%相当
+const NOISE_ALPHA      = 0.50; // 通常面
+const NOISE_ALPHA_BETA = 0.80; // ベタ面はやや強め(SPEC §1.4)
+const LEGIBLE_MIN_PX   = 8;    // アトラス上これ未満の文字は「飾り」。潰れてよいが省略しない
+
+/* ===== 共有・裏表紙マス (SPEC §1.1 改) ===== */
+const IDX_SHARED_BACK = 100;         // 裏表紙・共有。社別マスを持たない冊の受け皿
+const IDX_SHARED_EDGE = 101;         // 小口/天地。紙断面
+const SHARED_BACK_COL = '#EFEAE0';
+const SHARED_EDGE_COL = '#F7F4EC';
+const ATLAS_BG        = '#EFEAE0';   // 余白の地。無彩の生成りでミップ事故を防ぐ
+
+/* 社別・裏表紙(予備マス102〜107を転用)。1マスを同一出版社の全冊で共有する。
+   冊固有の情報は置けないので、ISBN/JAN は社ごとの共通番号で代表させる。
+   価格の可読表記は刷らず「定価は帯に表示」の一文と整合させる(v1.3)。
+   同人は印刷所クレジット(表4下部の実在慣習)＋転載注意の一文。
+   帯の裏面までは再現しない(帯色が冊ごとに違い、共有マスでは合わせられない) */
+const BACK_SLOTS  = { KANSOKU:102, YAGAKU:103, BRAMWELL:104, ITTO:105, MIGIWA:106, DOJIN:107 };
+const SERIES_BACK = {
+  TECH_FIELD:'KANSOKU', TECH_NYUMON:'KANSOKU', TECH_HARD:'YAGAKU',
+  EN_YELLOW:'BRAMWELL', EN_GEO:'BRAMWELL',     EN_CLASSIC:'BRAMWELL',
+  BIZ_DON:'ITTO',       BIZ_FOIL:'ITTO',
+  BUNGEI_SHIRO:'MIGIWA',BUNGEI_LAND:'MIGIWA',
+  DOJIN_BETA:'DOJIN',   DOJIN_POP:'DOJIN',
+};
+const DOJIN_PRINTER = 'つばめ印刷';   // 架空の同人印刷所。空文字にすると行ごと消える
+const DOJIN_NOTICE  = '無断転載・複製はご遠慮ください。';   // 同人裏・上部の一文。空文字で消える
+/* 書籍JAN(v1.3)。マス共有の宿命で、同じ社の全冊が同じ番号を背負う。
+   base=チェックディジット抜きの12桁(13桁目はJS側で計算)。番号はすべて架空。
+   下段(192...)は Cコード+価格を含む規格どおりの構成だが、価格の人間可読
+   表記(¥xxxxE)は「定価は帯に表示」の一文と矛盾しないよう刷らない */
+const BARCODE_DEFS = {
+  KANSOKU:  { base:'978490961224', hy:'978-4-909612-24', c:'C3055', price:'02800' },
+  YAGAKU:   { base:'978491034408', hy:'978-4-910344-08', c:'C3004', price:'03600' },
+  ITTO:     { base:'978490875531', hy:'978-4-908755-31', c:'C0034', price:'01600' },
+  MIGIWA:   { base:'978491120815', hy:'978-4-911208-15', c:'C0093', price:'01700' },
+  BRAMWELL: { base:'978191234567', hy:'978-1-912345-67', single:true },
+  SHARED:   { base:'978490222016', hy:'978-4-902220-16', c:'C0000', price:'01500' },
+};
+/* nameF は書体テーブル F のキー名。F の定義より前に置くため文字列で参照する */
+const BACK_DEFS = {
+  KANSOKU: { bg:'#F2EDE3', fg:'#3A362E', mark:'circle',
+             name:'観測社',   nameF:'SANS',       nameW:500,
+             note:'定価は帯に表示してあります。' },
+  YAGAKU:  { bg:'#26282B', fg:'#D9D6CC', mark:'chevron',
+             name:'夜学社',   nameF:'SANS',       nameW:500,
+             note:'定価は帯に表示してあります。' },
+  ITTO:    { bg:'#F7F5F0', fg:'#1F1D1A', mark:'triangle',
+             name:'一灯出版', nameF:'SANS',       nameW:700,
+             note:'定価は帯に表示してあります。' },
+  MIGIWA:  { bg:'#FAF8F3', fg:'#3B372F', mark:'square',
+             name:'汀書房',   nameF:'NOTO_SERIF', nameW:500,
+             note:'乱丁・落丁本はお取り替えいたします。' },
+};
+
+/* ===== 級数システム (SPEC §6) =====
+   基準比 TITLE : SUB : AUTHOR : PUBLISHER = 100 : 38 : 22 : 15。
+   ただし §6 は「基準にシリーズで微調整」と定めており、実値は各シリーズの
+   レンダラ内に「表紙幅に対する%」で直書きする。定数にしないのは、
+   比を機械的に当てると PUBLISHER が §1.4 の可読下限 8px を割るため。
+   換算の目安: 表紙幅の1% ≒ 1.8mm ≒ 3.1px(アトラス上) / 級数1%は約9.4マスターpx */
+
+/* ===== 縦組み規則 (SPEC §6) ===== */
+const VT_ADVANCE     = 1.02;            // 字送り = 字高×1.0〜1.05
+const VT_COL_GAP     = 0.60;            // 複数行時の列「間隙」= 字高×0.6
+const VT_COL_PITCH   = 1 + VT_COL_GAP;  // 列ピッチ(中心間隔) = 字高×1.6
+const VT_KUTOTEN_OFS = 0.12;            // 、。 を右上へ寄せる量(字高比)
+const VT_SMALL_OFS   = 0.08;            // 小書き仮名を右上へ寄せる量(字高比)
+const VT_TCY_MAX     = 3;               // 縦中横にする英数字の桁数上限。4桁以上は90°回転
+
+/* ===== 帯 (SPEC §4 OBI) ===== */
+const OBI_H_PCT      = 24;   // 表紙高さに対する帯高さ%
+const OBI_H_JITTER   = 3;    // ±3%(seed)
+const OBI_SHADOW_PX  = 3;    // 上端の影線(マスターpx)
+const OBI_LIGHTEN    = 0.04; // 帯面の明度+4%。「1枚上に載っている」感
+const OBI_TITLE_KEEP = 26;   // 帯有効時、タイトルが避ける表紙下端%
+
+/* ===== はみ出し (SPEC §4 HAMIDASHI) ===== */
+const HAMIDASHI_MIN = 0.10, HAMIDASHI_MAX = 0.25;  // 版面外への裁ち落とし量(字幅比)
+
+/* ===== 図版 (SPEC §5) ===== */
+const IMAGE_FX_MAX  = 2;     // 1冊2つまで。処理3段重ねは禁止
+
+/* ==========================================================================
+   1. 基盤ユーティリティ — 乱数 / 色 / 幾何
+   ========================================================================== */
+
+/* --- 決定的PRNG (SPEC §7)。book.seed から全ジッターを導出する --------------- */
+function fnv1a(s){
+  let h = 2166136261 >>> 0;
+  for(let i=0;i<s.length;i++){ h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); }
+  return h >>> 0;
+}
+function mulberry32(a){
+  return function(){
+    a = (a + 0x6D2B79F5) | 0;
+    let t = Math.imul(a ^ (a >>> 15), 1 | a);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+/* seed から乱数器を作る。sub(salt) で独立ストリームを切り出せるので、
+   後から乱数の消費者を足しても既存冊の見た目がずれない */
+function makeRng(seed){
+  const f = mulberry32(seed >>> 0);
+  const r = () => f();
+  r.seed    = seed >>> 0;
+  r.range   = (a,b) => a + (b-a)*f();
+  r.int     = (a,b) => Math.floor(a + (b-a+1)*f());
+  r.pick    = (arr) => arr[Math.floor(f()*arr.length)];
+  r.chance  = (p)   => f() < p;
+  r.jit     = (amp) => (f()*2-1)*amp;                 // ±amp の一様ジッター
+  r.sub     = (salt)=> makeRng((r.seed ^ fnv1a(salt)) >>> 0);
+  return r;
+}
+/* 冊ごとの巡回選択。seedではなくidで回すことで「シリーズ内で色が一周する」 */
+function cycle(arr, i){ return arr[((i % arr.length) + arr.length) % arr.length]; }
+
+/* --- 色 ------------------------------------------------------------------- */
+function hex2rgb(h){
+  const s = h.replace('#','');
+  const n = parseInt(s.length===3 ? s.split('').map(c=>c+c).join('') : s, 16);
+  return [ (n>>16)&255, (n>>8)&255, n&255 ];
+}
+function rgb2hex(r,g,b){
+  const c = v => Math.max(0,Math.min(255,Math.round(v))).toString(16).padStart(2,'0');
+  return '#'+c(r)+c(g)+c(b);
+}
+function mixCol(a,b,t){
+  const A=hex2rgb(a), B=hex2rgb(b);
+  return rgb2hex(A[0]+(B[0]-A[0])*t, A[1]+(B[1]-A[1])*t, A[2]+(B[2]-A[2])*t);
+}
+const lighten = (h,t) => mixCol(h,'#ffffff',t);
+const darken  = (h,t) => mixCol(h,'#000000',t);
+function rgba(h,a){ const c=hex2rgb(h); return `rgba(${c[0]},${c[1]},${c[2]},${a})`; }
+/* 相対輝度。地の明暗で文字色を白/墨に切り替えるのに使う */
+function lum(h){ const c=hex2rgb(h); return (0.2126*c[0]+0.7152*c[1]+0.0722*c[2])/255; }
+const inkOn = (bg) => lum(bg) > 0.55 ? INK : '#FFFFFF';
+const INK   = '#1A1A1A';   // 墨。純黒は印刷物らしくないので少し浮かせる
+
+/* --- 幾何 ----------------------------------------------------------------- */
+function clipRect(ctx,x,y,w,h){ ctx.beginPath(); ctx.rect(x,y,w,h); ctx.clip(); }
+function rrect(ctx,x,y,w,h,r){
+  const rr = Math.min(r, w/2, h/2);
+  ctx.beginPath();
+  ctx.moveTo(x+rr,y); ctx.lineTo(x+w-rr,y); ctx.quadraticCurveTo(x+w,y,x+w,y+rr);
+  ctx.lineTo(x+w,y+h-rr); ctx.quadraticCurveTo(x+w,y+h,x+w-rr,y+h);
+  ctx.lineTo(x+rr,y+h); ctx.quadraticCurveTo(x,y+h,x,y+h-rr);
+  ctx.lineTo(x,y+rr); ctx.quadraticCurveTo(x,y,x+rr,y); ctx.closePath();
+}
+
+/* ==========================================================================
+   2. 紙ノイズ (SPEC §1.4 / §4 NOISE) — 全冊必須。真っ平らなベタ禁止
+   ========================================================================== */
+let _noiseTile = null;
+function noiseTile(){
+  if(_noiseTile) return _noiseTile;
+  const cv = document.createElement('canvas');
+  cv.width = cv.height = NOISE_TILE;
+  const ctx = cv.getContext('2d');
+  const img = ctx.createImageData(NOISE_TILE, NOISE_TILE);
+  const d = img.data;
+  const rng = makeRng(0x5EED);   // タイルは全冊共通。冊ごとに変える必要はない
+  for(let i=0;i<d.length;i+=4){
+    /* 一様乱数2つの平均で軽く正規分布に寄せる。overlay合成の中点は128 */
+    const n = 128 + (rng()+rng()-1) * NOISE_SIGMA;
+    d[i]=d[i+1]=d[i+2]=n; d[i+3]=255;
+  }
+  ctx.putImageData(img,0,0);
+  _noiseTile = cv;
+  return cv;
+}
+/* 指定矩形に紙ノイズを載せる。overlay合成なので中点128の画素は素通し */
+function paperNoise(ctx,x,y,w,h,alpha){
+  ctx.save();
+  clipRect(ctx,x,y,w,h);
+  ctx.globalCompositeOperation = 'overlay';
+  ctx.globalAlpha = alpha;
+  const p = ctx.createPattern(noiseTile(),'repeat');
+  ctx.fillStyle = p;
+  ctx.fillRect(x,y,w,h);
+  ctx.restore();
+}
+
+/* ==========================================================================
+   3. 書体テーブル (SPEC §6 ホワイトリスト)
+   base = em上端からベースラインまでの比。和文は仮想ボディ基準0.88、
+   欧文はキャップハイト基準で見た目を合わせるため小さめに取る
+   ========================================================================== */
+const FALLBACK = 'sans-serif';
+const F = {
+  MIN_B1:    { css:'"Shippori Mincho B1"', base:0.88, cjk:true  },
+  ZEN_OLD:   { css:'"Zen Old Mincho"',     base:0.88, cjk:true  },
+  NOTO_SERIF:{ css:'"Noto Serif JP"',      base:0.88, cjk:true  },
+  SANS:      { css:'"Noto Sans JP"',       base:0.88, cjk:true  },
+  MARU:      { css:'"Zen Maru Gothic"',    base:0.88, cjk:true  },
+  ROUNDED:   { css:'"M PLUS Rounded 1c"',  base:0.88, cjk:true  },
+  DELA:      { css:'"Dela Gothic One"',    base:0.86, cjk:true  },
+  DOT:       { css:'"DotGothic16"',        base:0.86, cjk:true  },
+  KIWI:      { css:'"Kiwi Maru"',          base:0.88, cjk:true  },
+  YUSEI:     { css:'"Yusei Magic"',        base:0.86, cjk:true  },
+  GARAMOND:  { css:'"EB Garamond"',        base:0.76, cjk:false },
+  PLAYFAIR:  { css:'"Playfair Display"',   base:0.76, cjk:false },
+  CORMORANT: { css:'"Cormorant Garamond"', base:0.76, cjk:false },
+  INTER:     { css:'"Inter"',              base:0.78, cjk:false },
+  ARCHIVO:   { css:'"Archivo"',            base:0.78, cjk:false },
+  ARCH_BLACK:{ css:'"Archivo Black"',      base:0.78, cjk:false },
+  SPACE:     { css:'"Space Grotesk"',      base:0.78, cjk:false },
+};
+/* 実際に使うウェイトだけを列挙する。和文は各ファミリー2ウェイトまで(SPEC §6) */
+const FONT_LOAD_LIST = [
+  ['normal',500,F.MIN_B1],   ['normal',800,F.MIN_B1],
+  ['normal',400,F.ZEN_OLD],  ['normal',700,F.ZEN_OLD],
+  ['normal',400,F.NOTO_SERIF],['normal',700,F.NOTO_SERIF],
+  ['normal',400,F.SANS],     ['normal',900,F.SANS],
+  ['normal',500,F.MARU],     ['normal',900,F.MARU],
+  ['normal',500,F.ROUNDED],  ['normal',800,F.ROUNDED],
+  ['normal',400,F.DELA],     ['normal',400,F.DOT],
+  ['normal',500,F.KIWI],     ['normal',400,F.YUSEI],
+  ['normal',400,F.GARAMOND], ['normal',600,F.GARAMOND], ['italic',400,F.GARAMOND],
+  ['normal',500,F.PLAYFAIR], ['normal',700,F.PLAYFAIR],
+  ['normal',500,F.CORMORANT],['italic',400,F.CORMORANT],
+  ['normal',400,F.INTER],    ['normal',700,F.INTER],
+  ['normal',400,F.ARCHIVO],  ['normal',700,F.ARCHIVO], ['normal',400,F.ARCH_BLACK],
+  ['normal',500,F.SPACE],    ['normal',700,F.SPACE],
+];
+/* コード側に直書きされる固定文言の字種。Google Fontsの和文は
+   unicode-range で分割配信されるため、使う字を渡さないとサブセットが落ちてこない */
+const STATIC_GLYPHS =
+  '0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz' +
+  '・：；！？、。「」『』（）〔〕【】〈〉《》ー〜…‥／＋－×＝％¥￥#&@.,:;!?()[]{}<>=/+-\'"' +
+  'あいうえおかきくけこさしすせそたちつてとなにぬねのはひふへほまみむめもやゆよらりるれろわをん' +
+  'アイウエオカキクケコサシスセソタチツテトナニヌネノハヒフヘホマミムメモヤユヨラリルレロワヲン' +
+  'ぁぃぅぇぉっゃゅょゎァィゥェォッャュョヵヶ' +
+  '定価本体円税第版対応実務者向け改訂増補新装普及初刷発行編著訳監修解説' +
+  '仮社出版株式会技術図書房舎堂館印刷所編集部門叢書選書全巻' +
+  '頒布価格新刊既刊会場配置番号東京大阪名古屋福岡札幌' +
+  '現場戦力実践入門基礎応用完全攻略徹底解説教科書設計思考習慣法則時間仕事人生' +
+  'たちまち重版話題売上第位万部突破推薦帯文引用';
+
+/* すべての描画対象文字を集めてからフォントを読み込む (SPEC §7) */
+function collectGlyphs(books){
+  let s = STATIC_GLYPHS;
+  const walk = v => {
+    if(typeof v === 'string') s += v;
+    else if(Array.isArray(v)) v.forEach(walk);
+    else if(v && typeof v === 'object') Object.values(v).forEach(walk);
+  };
+  walk(books);
+  walk(Object.values(PUBLISHERS));
+  walk(Object.values(LABEL_PHRASES));
+  walk(CIRCLE_NAMES); walk(EVENT_NAMES); walk(Object.values(SERIES_LATIN));
+  return Array.from(new Set(Array.from(s))).join('');
+}
+let _fontsReady = false;
+async function ensureFonts(sampleText, onProgress){
+  const chars = sampleText || STATIC_GLYPHS;
+  let done = 0;
+  const jobs = FONT_LOAD_LIST.map(([style,weight,fam]) => {
+    const spec = `${style} ${weight} 100px ${fam.css}`;
+    return document.fonts.load(spec, chars)
+      .catch(e => log('warn', `フォント読み込み失敗: ${spec} — ${e.message}`))
+      .then(() => { done++; if(onProgress) onProgress(done, FONT_LOAD_LIST.length); });
+  });
+  await Promise.all(jobs);
+  await document.fonts.ready;
+  /* 明示loadが通っていてもcheckが落ちる書体は代替に落ちる。検収前に警告を出す */
+  for(const [style,weight,fam] of FONT_LOAD_LIST){
+    const spec = `${style} ${weight} 100px ${fam.css}`;
+    if(!document.fonts.check(spec, chars)) log('warn', `未解決の書体: ${spec}（代替書体で描画される）`);
+  }
+  _fontsReady = true;
+}
+
+/* ==========================================================================
+   4. 横組みテキストエンジン
+   ========================================================================== */
+function setFont(ctx, fam, weight, size, style){
+  ctx.font = `${style||'normal'} ${weight} ${size}px ${fam.css}, ${FALLBACK}`;
+}
+/* 字間つきの実測幅。track は「字と字の間」に入る px */
+function measureTracked(ctx, s, track){
+  const a = Array.from(s);
+  let w = ctx.measureText(s).width;
+  if(track) w += track * Math.max(0, a.length - 1);
+  return w;
+}
+function fillTracked(ctx, s, x, y, track, align){
+  if(!track){ ctx.textAlign = align || 'left'; ctx.fillText(s, x, y); return; }
+  const w = measureTracked(ctx, s, track);
+  let cx = align==='center' ? x - w/2 : align==='right' ? x - w : x;
+  ctx.textAlign = 'left';
+  for(const ch of s){ ctx.fillText(ch, cx, y); cx += ctx.measureText(ch).width + track; }
+}
+
+/* 行頭に置けない字 / 行末に置けない字 (簡易禁則) */
+const NO_LINE_START = new Set(Array.from('、。，．・：；！？」』）〕】〉》ーぁぃぅぇぉっゃゅょゎヵヶァィゥェォッャュョ)]}!?,.:;'));
+const NO_LINE_END   = new Set(Array.from('「『（〔【〈《([{'));
+const LATIN_RUN     = /[A-Za-z0-9'’.,\-+#]/;
+const KATA_RUN      = /[ァ-ヶー]/;
+/* 「|」= 強制改行(横組み)・強制改列(縦組み)。改行位置をデータ側で固定する記号。
+   タイトルと帯 line1 で使える。描画に出ない場所では stripBr で落とす */
+const FORCE_BR      = /\n|\|/;
+const stripBr       = (s) => String(s).replace(/[|\n]/g, '');
+
+/* 折り返し。欧文単語・数字列・カタカナ語は「塊」として扱い、途中では折らない。
+   「|」は強制改行(データ側で改行位置を指定する記号)。
+   splitOversize=true のときだけ、1行に収まらない塊を最終手段として字単位に割る
+   (通常は fitBlock 側が行幅超過を検出して級を落とすので発動しない) */
+function wrapText(ctx, text, maxW, track, splitOversize){
+  const out = [];
+  for(const para of String(text).split(FORCE_BR)){
+    let atoms = [];
+    const a = Array.from(para);
+    for(let i=0;i<a.length;){
+      if(a[i]===' '){ atoms.push({t:' ', sp:true}); i++; continue; }
+      if(LATIN_RUN.test(a[i])){
+        let j=i; while(j<a.length && LATIN_RUN.test(a[j])) j++;
+        atoms.push({t:a.slice(i,j).join('')}); i=j; continue;
+      }
+      if(KATA_RUN.test(a[i])){
+        let j=i; while(j<a.length && KATA_RUN.test(a[j])) j++;
+        atoms.push({t:a.slice(i,j).join('')}); i=j; continue;
+      }
+      atoms.push({t:a[i]}); i++;
+    }
+    if(splitOversize){
+      atoms = atoms.flatMap(at => (!at.sp && Array.from(at.t).length > 1 &&
+                measureTracked(ctx, at.t, track) > maxW)
+                ? Array.from(at.t).map(ch => ({t:ch})) : [at]);
+    }
+    let line = '', lineW = 0;
+    const push = () => { out.push(line.replace(/\s+$/,'')); line=''; lineW=0; };
+    for(let i=0;i<atoms.length;i++){
+      const at = atoms[i];
+      const w = measureTracked(ctx, at.t, track) + (line ? track : 0);
+      if(line && lineW + w > maxW){
+        /* ぶら下げ: 行頭禁則の1字だけは溢れさせて前行に残す */
+        if(Array.from(at.t).length===1 && NO_LINE_START.has(at.t)){ line += at.t; lineW += w; continue; }
+        /* 行末禁則: 「『 等で終わるならその字を次行へ送る */
+        const last = line[line.length-1];
+        if(NO_LINE_END.has(last)){ line = line.slice(0,-1); push(); line = last; lineW = measureTracked(ctx,last,track); }
+        else push();
+        if(at.sp) continue;             // 行頭の空白は捨てる
+      }
+      line += at.t; lineW += w;
+    }
+    if(line !== '' || atoms.length===0) push();
+  }
+  return out;
+}
+
+/* 箱に収まる最大の級数を探す。maxLines/maxH の両方を満たす最初のサイズを返す。
+   1周目は語の塊(カタカナ語・欧文)を守ったまま探し、塊が行幅を超える級は
+   不採用にする。どの級でも入らないときだけ2周目で塊の分割を許す */
+function fitBlock(ctx, text, o){
+  const style = o.style || 'normal';
+  const step  = o.step || Math.max(1, o.sizeMax*0.015);
+  /* ぶら下げの句読点は行幅判定から除いて測る */
+  const hangStrip = (ln) => {
+    const a = Array.from(ln);
+    while(a.length && NO_LINE_START.has(a[a.length-1])) a.pop();
+    return a.join('');
+  };
+  for(const splitOversize of [false, true]){
+    for(let size = o.sizeMax; size >= o.sizeMin; size -= step){
+      setFont(ctx, o.fam, o.weight, size, style);
+      const track = size * (o.trackRatio||0);
+      const lines = wrapText(ctx, text, o.maxW, track, splitOversize);
+      const lineH = size * (o.lineRatio||1.35);
+      const h     = (lines.length-1)*lineH + size;
+      /* 最終行が1字だけの「泣き別れ」は級を落として回避する */
+      const orphan = lines.length > 1 && Array.from(lines[lines.length-1]).length <= 1;
+      /* 塊が行幅を超えてはみ出す級も不採用 */
+      const over = lines.some(ln => measureTracked(ctx, hangStrip(ln), track) > o.maxW + 0.5);
+      if(lines.length <= o.maxLines && h <= o.maxH && !orphan && !over){
+        return { size, lines, track, lineH, h, fits:true };
+      }
+    }
+  }
+  /* 最小級でも入らない。切り詰めずそのまま返し、呼び出し側で警告する */
+  const size = o.sizeMin;
+  setFont(ctx, o.fam, o.weight, size, style);
+  const track = size * (o.trackRatio||0);
+  const lines = wrapText(ctx, text, o.maxW, track, true).slice(0, o.maxLines);
+  const lineH = size * (o.lineRatio||1.35);
+  return { size, lines, track, lineH, h:(lines.length-1)*lineH+size, fits:false };
+}
+
+/* fitBlock の結果を描く。yTop は1行目の em 上端 */
+function drawBlock(ctx, blk, x, yTop, o){
+  const style = o.style || 'normal';
+  setFont(ctx, o.fam, o.weight, blk.size, style);
+  ctx.textBaseline = 'alphabetic';
+  ctx.fillStyle = o.color;
+  const align = o.align || 'left';
+  blk.lines.forEach((ln, i) => {
+    const by = yTop + i*blk.lineH + blk.size*o.fam.base;
+    fillTracked(ctx, ln, x, by, blk.track, align);
+  });
+  return yTop + blk.h;
+}
+/* 1行だけ書く簡便版。yTop は em 上端 */
+function drawLine(ctx, text, x, yTop, o){
+  setFont(ctx, o.fam, o.weight, o.size, o.style||'normal');
+  ctx.textBaseline = 'alphabetic';
+  ctx.fillStyle = o.color;
+  fillTracked(ctx, text, x, yTop + o.size*o.fam.base, o.size*(o.trackRatio||0), o.align||'left');
+}
+function lineWidth(ctx, text, o){
+  setFont(ctx, o.fam, o.weight, o.size, o.style||'normal');
+  return measureTracked(ctx, text, o.size*(o.trackRatio||0));
+}
+
+/* ==========================================================================
+   5. 縦組みテキストエンジン (SPEC §6「縦書き実装(Canvas手動レイアウト)」)
+   ========================================================================== */
+const VT_ROTATE = new Set(Array.from('ー〜～…‥（）〔〕［］｛｝「」『』【】〈〉《》()[]{}<>=＝−–—―‐'));
+const VT_KUTOTEN= new Set(Array.from('、。，．'));
+const VT_SMALL  = new Set(Array.from('っゃゅょぁぃぅぇぉゎヵヶァィゥェォッャュョヮ'));
+
+function vtTokenize(text){
+  const a = Array.from(String(text)); const out = [];
+  for(let i=0;i<a.length;){
+    const ch = a[i];
+    if(ch === '\n' || ch === '|'){ out.push({k:'br'}); i++; continue; }   /* 「|」=強制改列 */
+    if(/[0-9]/.test(ch)){
+      let j=i; while(j<a.length && /[0-9]/.test(a[j])) j++;
+      const run = a.slice(i,j).join('');
+      /* 2〜3桁は縦中横(1枡に横組み)、4桁以上は90°回転 (SPEC §6) */
+      out.push(run.length <= VT_TCY_MAX ? {k:'tcy',t:run} : {k:'rot',t:run});
+      i=j; continue;
+    }
+    if(/[A-Za-z]/.test(ch)){
+      let j=i; while(j<a.length && /[A-Za-z0-9'’.\-]/.test(a[j])) j++;
+      out.push({k:'rot', t:a.slice(i,j).join('')}); i=j; continue;   // 欧単語は90°回転
+    }
+    if(VT_ROTATE.has(ch)) { out.push({k:'rotc',t:ch}); i++; continue; }
+    if(VT_KUTOTEN.has(ch)){ out.push({k:'kut', t:ch}); i++; continue; }
+    if(VT_SMALL.has(ch))  { out.push({k:'sml', t:ch}); i++; continue; }
+    out.push({k:'chr', t:ch}); i++;
+  }
+  return out;
+}
+/* 列組み。ctx には呼び出し前に対象書体・級数を設定しておくこと */
+function vtLayout(ctx, text, size, o){
+  const track = size * (o.trackRatio||0);      // 字間(SPEC §6: 明朝タイトル+5〜10%)
+  const advU  = size * VT_ADVANCE + track;     // 通常字の字送り
+  const maxH  = o.maxH;
+  const toks  = vtTokenize(text);
+  const cols = []; let cur = []; let h = 0;
+  const flush = () => { if(cur.length||cols.length===0) cols.push({items:cur,h}); cur=[]; h=0; };
+  for(const tk of toks){
+    if(tk.k === 'br'){ flush(); continue; }
+    const adv = tk.k==='rot' ? ctx.measureText(tk.t).width + track : advU;
+    if(cur.length && h + adv > maxH + 0.5){
+      /* 行頭禁則。、。」等は溢れさせて前列に残す(ぶら下げ) */
+      if(tk.k==='kut' || (tk.t && NO_LINE_START.has(tk.t))){ cur.push({...tk, adv, y:h}); h += adv; continue; }
+      flush();
+    }
+    cur.push({...tk, adv, y:h}); h += adv;
+  }
+  flush();
+  const pitch = size * VT_COL_PITCH;           // 列ピッチ = 字高×1.6
+  return { cols, size, pitch, track,
+           blockW: (cols.length-1)*pitch + size,
+           blockH: Math.max(...cols.map(c=>c.h), 0) };
+}
+/* xRight = 最初(最も右)の列の中心X / yTop = 各列の上端 */
+function vtDraw(ctx, lay, xRight, yTop, o){
+  const size = lay.size;
+  ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ctx.fillStyle = o.color;
+  lay.cols.forEach((col, ci) => {
+    const cx = xRight - ci*lay.pitch;
+    const y0 = o.vAlign==='center' ? yTop + (o.maxH - col.h)/2
+             : o.vAlign==='bottom' ? yTop + (o.maxH - col.h)
+             : yTop;
+    for(const it of col.items){
+      const cy = y0 + it.y + it.adv/2;
+      switch(it.k){
+        case 'chr': ctx.fillText(it.t, cx, cy); break;
+        case 'kut': ctx.fillText(it.t, cx + size*VT_KUTOTEN_OFS, cy - size*VT_KUTOTEN_OFS); break;
+        case 'sml': ctx.fillText(it.t, cx + size*VT_SMALL_OFS,   cy - size*VT_SMALL_OFS);   break;
+        case 'rotc':
+        case 'rot':
+          ctx.save(); ctx.translate(cx, cy); ctx.rotate(Math.PI/2);
+          ctx.fillText(it.t, 0, 0); ctx.restore(); break;
+        case 'tcy': {
+          /* 縦中横。1枡(=字高の92%)に収まるよう横方向だけ潰す */
+          const w = ctx.measureText(it.t).width;
+          const sx = Math.min(1, size*0.92 / w);
+          ctx.save(); ctx.translate(cx, cy); ctx.scale(sx, 1);
+          ctx.fillText(it.t, 0, 0); ctx.restore(); break;
+        }
+      }
+    }
+  });
+}
+/* 縦組みを「入る級数」で組む。横組みの fitBlock に対応する縦版。
+   末尾列が1字だけになる「泣き別れ」は級を落として回避する
+   (「保存しましたか」の「か」だけが左列に立つ事故を防ぐ)。
+   「|」で改列位置が指定されているときは指定を信じてこの回避を外す */
+function vtFit(ctx, text, o){
+  const step   = o.step || Math.max(1, o.sizeMax*0.015);
+  const manual = FORCE_BR.test(String(text));
+  for(let size=o.sizeMax; size>=o.sizeMin; size-=step){
+    setFont(ctx, o.fam, o.weight, size, o.style);
+    const lay = vtLayout(ctx, text, size, o);
+    const orphan = !manual && lay.cols.length > 1 &&
+                   lay.cols[lay.cols.length-1].items.length <= 1;
+    if(lay.cols.length <= o.maxCols && lay.blockW <= o.maxW && !orphan){ lay.fits = true; return lay; }
+  }
+  setFont(ctx, o.fam, o.weight, o.sizeMin, o.style);
+  const lay = vtLayout(ctx, text, o.sizeMin, o);
+  lay.fits = false; return lay;
+}
+
+/* ==========================================================================
+   6. 命名プレースホルダ (SPEC §10-1 未決事項)
+   架空社名・レーベル句・サークル名・イベント名は命名工程待ち。
+   決定したらこのブロックだけを差し替えれば全冊に反映される。
+   mark = LOGO_MARK の図形。社ごとに固定する(SPEC §4)
+   ========================================================================== */
+const PUBLISHERS = {
+  TECH_FIELD:   { ja:'観測社',   en:'KANSOKU SHA',      mark:'circle'   },
+  TECH_HARD:    { ja:'夜学社',   en:'YAGAKU SHA',       mark:'chevron'  },
+  TECH_NYUMON:  { ja:'観測社',   en:'KANSOKU SHA',      mark:'circle'   },
+  EN_YELLOW:    { ja:'',         en:'BRAMWELL & HALE',  mark:'initial'  },
+  EN_GEO:       { ja:'',         en:'BRAMWELL & HALE',  mark:'initial'  },
+  EN_CLASSIC:   { ja:'',         en:'BRAMWELL & HALE',  mark:'initial'  },
+  BIZ_DON:      { ja:'一灯出版', en:'ITTO PUBLISHING',  mark:'triangle' },
+  BIZ_FOIL:     { ja:'一灯出版', en:'ITTO PUBLISHING',  mark:'triangle' },
+  DOJIN_BETA:   { ja:'',         en:'',                 mark:'circle'   },
+  DOJIN_POP:    { ja:'',         en:'',                 mark:'circle'   },
+  BUNGEI_SHIRO: { ja:'汀書房',   en:'MIGIWA SHOBO',     mark:'square'   },
+  BUNGEI_LAND:  { ja:'汀書房',   en:'MIGIWA SHOBO',     mark:'square'   },
+};
+const LABEL_PHRASES = {
+  TECH_FIELD:  '現場の博物誌',
+  TECH_NYUMON: '動かしてわかる',
+  TECH_HARD:   '夜学叢書',
+};
+const SERIES_LATIN = {
+  TECH_FIELD: 'KANSOKU FIELD NOTES',
+  EN_YELLOW:  'STUDIES IN SPATIAL COMPUTING',
+  EN_GEO:     'FORM AND METHOD',
+  EN_CLASSIC: 'THE BRAMWELL CLASSICS',
+};
+const CIRCLE_NAMES = ['頂点操作研究会','夜間ベイク部','ポリゴン漁協','すやすや技研'];
+const EVENT_NAMES  = ['技術書ひろば 12','メッシュ祭 7','深夜開発祭 3'];
+const READER_TAGS  = ['実務者向け','中級者以上','一度挫折した方へ','前提知識は問わない'];
+
+/* ==========================================================================
+   7. 共通部品ライブラリ (SPEC §4)
+   すべて g = {ctx, W, H, rng, ...} を受ける。W/H は表紙のマスターpx
+   ========================================================================== */
+/* 表紙内の%→マスターpx。SPEC §3「寸法指定は表紙内の相対%(左上原点)」 */
+const PX = (g,p) => p/100 * g.W;
+const PY = (g,p) => p/100 * g.H;
+
+/* 帯があるとき、下端に置く要素の基準線。帯に隠れて読めなくなるのを防ぐ */
+const baseYOf = (g) => g.obiH ? g.H - g.obiH : g.H;
+
+/* --- RULE / FRAME --------------------------------------------------------- */
+function rule(ctx, x1, y1, x2, y2, col, w){
+  ctx.save(); ctx.strokeStyle=col; ctx.lineWidth=w;
+  ctx.beginPath(); ctx.moveTo(x1,y1); ctx.lineTo(x2,y2); ctx.stroke(); ctx.restore();
+}
+function frame(ctx, x, y, w, h, col, lw){
+  ctx.save(); ctx.strokeStyle=col; ctx.lineWidth=lw;
+  ctx.strokeRect(x+lw/2, y+lw/2, w-lw, h-lw); ctx.restore();
+}
+/* 二重枠。inner = 内枠までの間隔 */
+function frame2(ctx, x, y, w, h, col, outerLw, innerLw, inset){
+  frame(ctx, x, y, w, h, col, outerLw);
+  frame(ctx, x+inset, y+inset, w-inset*2, h-inset*2, col, innerLw);
+}
+
+/* --- FOIL (箔押し風。SPEC §4「使用はS8と落款のみ。多用禁止」) -------------- */
+const FOIL_STOPS = ['#8B6914','#D4AF37','#F5DFA1'];   // SPEC §3 S8
+function foilGradient(ctx, x, y, w, h, angleDeg){
+  const a = (angleDeg||30) * Math.PI/180;
+  const dx = Math.cos(a)*w, dy = Math.sin(a)*h;
+  const gr = ctx.createLinearGradient(x, y, x+dx, y+dy);
+  gr.addColorStop(0.00, FOIL_STOPS[0]);
+  gr.addColorStop(0.42, FOIL_STOPS[1]);
+  gr.addColorStop(0.58, FOIL_STOPS[2]);
+  gr.addColorStop(0.80, FOIL_STOPS[1]);
+  gr.addColorStop(1.00, FOIL_STOPS[0]);
+  return gr;
+}
+/* 箔の粒状感。塗った直後の領域に薄く重ねる */
+function foilGrain(ctx, x, y, w, h){
+  ctx.save(); clipRect(ctx,x,y,w,h);
+  ctx.globalCompositeOperation='overlay'; ctx.globalAlpha=0.30;
+  ctx.fillStyle = ctx.createPattern(noiseTile(),'repeat');
+  ctx.fillRect(x,y,w,h); ctx.restore();
+}
+
+/* --- LOGO_MARK ------------------------------------------------------------ */
+/* 単純図形+社名。図形は社ごとに固定(SPEC §4) */
+function logoMark(ctx, shape, x, y, s, col, initial){
+  ctx.save(); ctx.fillStyle=col; ctx.strokeStyle=col; ctx.lineWidth=s*0.10;
+  switch(shape){
+    case 'square':   ctx.fillRect(x, y, s, s); break;
+    case 'circle':   ctx.beginPath(); ctx.arc(x+s/2, y+s/2, s/2, 0, Math.PI*2); ctx.fill(); break;
+    case 'triangle': ctx.beginPath(); ctx.moveTo(x+s/2,y); ctx.lineTo(x+s,y+s); ctx.lineTo(x,y+s);
+                     ctx.closePath(); ctx.fill(); break;
+    case 'chevron':  ctx.beginPath(); ctx.moveTo(x,y+s); ctx.lineTo(x+s/2,y); ctx.lineTo(x+s,y+s);
+                     ctx.lineWidth=s*0.22; ctx.lineJoin='miter'; ctx.stroke(); break;
+    case 'initial':  ctx.strokeRect(x+s*0.05,y+s*0.05,s*0.9,s*0.9);
+                     setFont(ctx, F.INTER, 700, s*0.6, 'normal');
+                     ctx.textAlign='center'; ctx.textBaseline='middle';
+                     ctx.fillText(initial||'N', x+s/2, y+s*0.54); break;
+  }
+  ctx.restore();
+}
+/* ロゴ+社名の一行。返り値は使った幅 */
+function logoLine(ctx, g, pub, x, yTop, size, col, align){
+  const s = size*1.05;
+  const name = pub.ja || pub.en;
+  const tw = lineWidth(ctx, name, {fam:F.SANS, weight:400, size, trackRatio:0.04});
+  const total = s + size*0.5 + tw;
+  const x0 = align==='right' ? x-total : align==='center' ? x-total/2 : x;
+  logoMark(ctx, pub.mark, x0, yTop + (size-s)/2, s, col, (pub.en||'N')[0]);
+  drawLine(ctx, name, x0 + s + size*0.5, yTop, {fam:F.SANS, weight:400, size, color:col, trackRatio:0.04});
+  return total;
+}
+
+/* --- BADGE_CIRCLE / BADGE_PILL / BADGE_RIBBON ----------------------------- */
+function badgeCircle(ctx, cx, cy, r, bg, fg, text, fam){
+  ctx.save(); ctx.fillStyle=bg; ctx.beginPath(); ctx.arc(cx,cy,r,0,Math.PI*2); ctx.fill();
+  const blk = fitBlock(ctx, text, { fam:fam||F.SANS, weight:900, maxW:r*1.7, maxH:r*1.5,
+                                    maxLines:2, sizeMax:r*0.5, sizeMin:r*0.2, lineRatio:1.2 });
+  drawBlock(ctx, blk, cx, cy - blk.h/2, {fam:fam||F.SANS, weight:900, color:fg, align:'center'});
+  ctx.restore();
+}
+function badgePill(ctx, x, y, h, bg, fg, text, fam){
+  ctx.save();
+  const size = h*0.52;
+  const tw = lineWidth(ctx, text, {fam:fam||F.SANS, weight:700, size, trackRatio:0.02});
+  const w = tw + h*0.9;
+  ctx.fillStyle = bg; rrect(ctx, x, y, w, h, h/2); ctx.fill();
+  drawLine(ctx, text, x + w/2, y + (h-size)/2, {fam:fam||F.SANS, weight:700, size, color:fg,
+                                                trackRatio:0.02, align:'center'});
+  ctx.restore(); return w;
+}
+function badgeRect(ctx, x, y, w, h, strokeCol, fg, text, fam, weight){
+  ctx.save(); frame(ctx, x, y, w, h, strokeCol, Math.max(1,h*0.05));
+  const size = h*0.5;
+  drawLine(ctx, text, x+w/2, y+(h-size)/2, {fam:fam||F.SANS, weight:weight||700, size,
+                                            color:fg, align:'center', trackRatio:0.02});
+  ctx.restore();
+}
+function badgeRibbon(ctx, x, y, w, h, bg, fg, text){
+  ctx.save(); ctx.fillStyle=bg;
+  ctx.beginPath(); ctx.moveTo(x,y); ctx.lineTo(x+w,y); ctx.lineTo(x+w-h*0.4,y+h/2);
+  ctx.lineTo(x+w,y+h); ctx.lineTo(x,y+h); ctx.closePath(); ctx.fill();
+  const size=h*0.5;
+  drawLine(ctx, text, x+w*0.44, y+(h-size)/2, {fam:F.SANS, weight:900, size, color:fg, align:'center'});
+  ctx.restore();
+}
+
+/* --- SLASH_QUOTE 「\ 語 /」 ----------------------------------------------- */
+function slashQuote(ctx, text, cx, yTop, size, col, fam){
+  const f = fam || F.SANS;
+  const tw = lineWidth(ctx, text, {fam:f, weight:900, size});
+  drawLine(ctx, text, cx, yTop, {fam:f, weight:900, size, color:col, align:'center'});
+  const sx = tw/2 + size*0.42, s = size*0.62;
+  ctx.save(); ctx.strokeStyle=col; ctx.lineWidth=size*0.09; ctx.lineCap='round';
+  ctx.beginPath();
+  ctx.moveTo(cx-sx-s*0.22, yTop+size*0.18); ctx.lineTo(cx-sx+s*0.10, yTop+size*0.88);
+  ctx.moveTo(cx+sx+s*0.22, yTop+size*0.18); ctx.lineTo(cx+sx-s*0.10, yTop+size*0.88);
+  ctx.stroke(); ctx.restore();
+}
+
+/* --- WHITEBOX (縦書きサブ用の白座布団。パディング=字高30%・枠なし) --------- */
+function whiteBox(ctx, x, y, w, h, col){
+  ctx.save(); ctx.fillStyle = col || '#FFFFFF'; ctx.fillRect(x,y,w,h); ctx.restore();
+}
+const WHITEBOX_PAD = 0.30;   // 字高比 (SPEC §4)
+
+/* --- WATERMARK (特大1字を透過で最背面。左寄せで右端の縦組みタイトルと外す) - */
+function watermark(ctx, g, text, col, alpha, rng){
+  /* 2字だと表紙幅を大きく超え、切れ方が「事故」に見えるため1字に固定。
+     位置ジッターも狭め、はみ出しは左辺方向に限定する */
+  const t = Array.from(stripBr(text))[0] || '';
+  if(!t) return;
+  ctx.save(); ctx.globalAlpha = alpha;
+  const size = g.H * 0.66;
+  setFont(ctx, F.MIN_B1, 800, size, 'normal');
+  ctx.fillStyle = col; ctx.textAlign='center'; ctx.textBaseline='middle';
+  ctx.fillText(t, g.W*(0.40 + rng.jit(0.07)), g.H*(0.46 + rng.jit(0.06)));
+  ctx.restore();
+}
+
+/* --- KAKKO_QUOTE 鉤括弧つき縦書き引用句 ------------------------------------ */
+function kakkoQuote(ctx, g, text, xRight, yTop, size, col, o){
+  const opt = Object.assign({fam:F.MIN_B1, weight:500, maxH:g.H*0.5, trackRatio:0.05}, o||{});
+  setFont(ctx, opt.fam, opt.weight, size, 'normal');
+  const lay = vtLayout(ctx, '「'+text+'」', size, {maxH:opt.maxH, trackRatio:opt.trackRatio});
+  if(opt.boxCol){
+    /* WHITEBOX に載せる。パディング=字高30%・枠なし (SPEC §4) */
+    const pad = size*WHITEBOX_PAD;
+    whiteBox(ctx, xRight - lay.blockW + size/2 - pad, yTop - pad,
+             lay.blockW + pad*2, lay.blockH + pad*2, opt.boxCol);
+  }
+  vtDraw(ctx, lay, xRight, yTop, {color:col, maxH:opt.maxH});
+  return lay;
+}
+
+/* ==========================================================================
+   8. OBI（帯 / SPEC §4）
+   高さはレンダラ冒頭で先に確定させ、タイトル配置の回避に使う。
+   描画そのものは最前面（最後）に行う
+   ========================================================================== */
+function obiHeight(g, book){
+  if(!book.obi || !book.obi.enabled) return 0;
+  const r = g.rng.sub('obi');
+  return PY(g, OBI_H_PCT + r.jit(OBI_H_JITTER));
+}
+/* style = {bg, fg, priceFg, fam1, fam2}。表紙下端に重ね描き */
+function drawObi(ctx, g, book, style){
+  const h = g.obiH; if(!h) return;
+  const y = g.H - h, o = book.obi;
+  ctx.save();
+  /* 「1枚上に載っている」感: 帯面は地より明度+4%、上端に影線 */
+  ctx.fillStyle = lighten(style.bg, OBI_LIGHTEN);
+  ctx.fillRect(0, y, g.W, h);
+  ctx.fillStyle = 'rgba(0,0,0,0.25)';
+  ctx.fillRect(0, y, g.W, OBI_SHADOW_PX);
+  paperNoise(ctx, 0, y, g.W, h, NOISE_ALPHA_BETA);
+
+  const padX = PX(g,7), inW = g.W - padX*2;
+  /* 定価は右下に固定。先に幅を測り、2行目の版面から差し引いて衝突を防ぐ */
+  const ps = h*0.12;
+  const priceRow = o.price ? ps*2.4 : 0;   // 定価は独立した最下段。2行目と横に並べない
+  const alignX = style.align==='center' ? g.W/2 : padX;
+  let cy = y + h*0.14;
+  if(o.line1){
+    /* 帯の1行目は原則1行(実物の帯文言は途中で折り返さない)。1行で入らない
+       ときだけ句読点の直後で2行に割る。「|」があればその位置で固定改行 */
+    const l1 = String(o.line1);
+    const common = { fam:style.fam1, weight:style.w1||900, maxW:inW, maxH:h*0.46,
+                     sizeMax:h*0.40, sizeMin:h*0.16, lineRatio:1.14,
+                     trackRatio:style.track1||0 };
+    let blk;
+    if(FORCE_BR.test(l1)){
+      blk = fitBlock(ctx, l1, Object.assign({maxLines:2}, common));
+    }else{
+      blk = fitBlock(ctx, l1, Object.assign({maxLines:1}, common));
+      if(!blk.fits){
+        const a = Array.from(l1); let cut = -1;
+        for(let i=0;i<a.length-1;i++) if(a[i]==='、' || a[i]==='。') cut = i;
+        const t2 = cut >= 0 ? a.slice(0,cut+1).join('') + '\n' + a.slice(cut+1).join('') : l1;
+        blk = fitBlock(ctx, t2, Object.assign({maxLines:2}, common));
+      }
+    }
+    drawBlock(ctx, blk, alignX, cy,
+              {fam:style.fam1, weight:style.w1||900, color:style.fg, align:style.align||'left'});
+    cy += blk.h + h*0.09;
+    if(!blk.fits) warnBook(book, '帯1行目が最小級でも収まらない');
+  }
+  if(o.line2 && style.slash2 && Array.from(o.line2).length <= 10){
+    /* 「\ 語 /」で挟む煽り。帯の常套句なので短い2行目のときだけ使う */
+    const s2 = Math.min(h*0.20, (y + h - priceRow - cy)*0.8);
+    if(s2 > h*0.08) slashQuote(ctx, o.line2, g.W/2, cy, s2, style.fg, style.fam2);
+  } else if(o.line2){
+    const room = Math.max(h*0.14, (y + h - priceRow) - cy);
+    const blk = fitBlock(ctx, o.line2, { fam:style.fam2, weight:style.w2||400, maxW:inW, maxH:room,
+                                         maxLines:2, sizeMax:h*0.19, sizeMin:h*0.09, lineRatio:1.25 });
+    drawBlock(ctx, blk, alignX, cy,
+              {fam:style.fam2, weight:style.w2||400, color:style.fg, align:style.align||'left'});
+  }
+  if(o.price){
+    drawLine(ctx, o.price, g.W - padX, y + h - ps*1.7,
+             {fam:F.SANS, weight:400, size:ps, color:style.priceFg||style.fg, align:'right'});
+  }
+  ctx.restore();
+}
+/* 背にも同高さで回り込む(帯地色のみで可 / SPEC §4) */
+function drawObiOnSpine(ctx, g, book, style){
+  const h = g.obiH; if(!h) return;
+  const y = g.spineH - h;
+  ctx.save();
+  ctx.fillStyle = lighten(style.bg, OBI_LIGHTEN);
+  ctx.fillRect(0, y, g.spineW, h);
+  ctx.fillStyle = 'rgba(0,0,0,0.25)'; ctx.fillRect(0, y, g.spineW, OBI_SHADOW_PX);
+  paperNoise(ctx, 0, y, g.spineW, h, NOISE_ALPHA_BETA);
+  ctx.restore();
+}
+
+/* ==========================================================================
+   9. 図版まわりの補助 (SPEC §5)
+   ========================================================================== */
+const BLUR_DEFAULT_PX = 4;         // SPEC §5: blur はマスターで2〜6px
+function newCanvas(w,h){ const c=document.createElement('canvas'); c.width=w; c.height=h; return c; }
+
+/* 縦横比を保って矩形を埋める(中央クロップ) */
+function drawImageCover(ctx, img, x, y, w, h){
+  const ir = img.width/img.height, rr = w/h;
+  let sw, sh, sx, sy;
+  if(ir > rr){ sh = img.height; sw = sh*rr; sx = (img.width-sw)/2; sy = 0; }
+  else       { sw = img.width;  sh = sw/rr; sx = 0; sy = (img.height-sh)/2; }
+  ctx.drawImage(img, sx, sy, sw, sh, x, y, w, h);
+}
+/* 縦横比を保って矩形に収める(額装用) */
+function drawImageContain(ctx, img, x, y, w, h){
+  const s = Math.min(w/img.width, h/img.height);
+  const dw = img.width*s, dh = img.height*s;
+  ctx.drawImage(img, x+(w-dw)/2, y+(h-dh)/2, dw, dh);
+}
+
+/* (v2) 図版はすべて手続き生成になった。外部画像の読み込み・トリムは廃止 */
+
+/* ==========================================================================
+   9-b. 手続き生成の図版プレート (SPEC §5 / v2)
+   全図版をここで描く。旧来の博物画様式に、v2で幾何図版(糸模型・図学・結晶図)
+   と型押し装飾の様式が加わった。書き味の約束は従来どおり。
+   刷り物らしさは「線の太さの階調」で作るので、1/3 縮小で消える細線は使わない。
+   線幅の下限 LW は表紙上の版画幅の 0.55%（アトラス上で約1.5px相当）
+   ========================================================================== */
+const PLATE_KINDS = ['botanical','landscape','celestial','mechanism','mineral'];
+
+/* --- 版画の基本操作 -------------------------------------------------------
+   pathFn(ctx) 形式でパスを渡す。クリップで消えるので毎回引き直す */
+function engBez(p0,p1,p2,p3,n){
+  const out = [];
+  for(let i=0;i<=n;i++){
+    const t=i/n, u=1-t, a=u*u*u, b=3*u*u*t, c2=3*u*t*t, d=t*t*t;
+    out.push([a*p0[0]+b*p1[0]+c2*p2[0]+d*p3[0], a*p0[1]+b*p1[1]+c2*p2[1]+d*p3[1]]);
+  }
+  return out;
+}
+/* 太さが変わる線。彫りの深さの違いを出す */
+function engTaper(c, pts, w0, w1, alpha){
+  c.save(); c.globalAlpha = alpha==null ? 0.95 : alpha;
+  for(let i=0;i<pts.length-1;i++){
+    c.lineWidth = w0 + (w1-w0)*(i/Math.max(1,pts.length-2));
+    c.beginPath(); c.moveTo(pts[i][0],pts[i][1]); c.lineTo(pts[i+1][0],pts[i+1][1]); c.stroke();
+  }
+  c.restore();
+}
+/* 平行線のハッチ。呼び出し側でクリップしてから使う */
+function engHatch(c, angleDeg, spacing, lw, alpha, w, h){
+  const a = angleDeg*Math.PI/180, dx = Math.cos(a), dy = Math.sin(a);
+  const nx = -dy, ny = dx, diag = Math.hypot(w,h), cx = w/2, cy = h/2;
+  c.save(); c.globalAlpha = alpha; c.lineWidth = lw;
+  for(let t=-diag/2; t<=diag/2; t+=spacing){
+    const px = cx+nx*t, py = cy+ny*t;
+    c.beginPath(); c.moveTo(px-dx*diag, py-dy*diag); c.lineTo(px+dx*diag, py+dy*diag); c.stroke();
+  }
+  c.restore();
+}
+/* 領域に調子をつける。angles を2本渡せばクロスハッチになる */
+function engShade(c, pathFn, angles, spacing, lw, alpha, w, h){
+  c.save(); pathFn(c); c.clip();
+  for(const a of angles) engHatch(c, a, spacing, lw, alpha, w, h);
+  c.restore();
+}
+function engOutline(c, pathFn, lw, alpha){
+  c.save(); c.lineWidth = lw; c.globalAlpha = alpha; pathFn(c); c.stroke(); c.restore();
+}
+const engPoly = (pts, close) => (cc) => {
+  cc.beginPath(); pts.forEach((p,i) => i ? cc.lineTo(p[0],p[1]) : cc.moveTo(p[0],p[1]));
+  if(close !== false) cc.closePath();
+};
+
+/* --- 植物標本図 ----------------------------------------------------------- */
+function plateLeaf(c, x0, y0, len, ang, LW, r, w, h){
+  const dx=Math.cos(ang), dy=Math.sin(ang), nx=-dy, ny=dx;
+  const bw = len*r.range(0.24,0.38);
+  const mx = x0+dx*len*0.45, my = y0+dy*len*0.45;
+  const tx = x0+dx*len,      ty = y0+dy*len;
+  const path = (cc) => { cc.beginPath(); cc.moveTo(x0,y0);
+    cc.quadraticCurveTo(mx+nx*bw, my+ny*bw, tx, ty);
+    cc.quadraticCurveTo(mx-nx*bw, my-ny*bw, x0, y0); cc.closePath(); };
+  engShade(c, path, [ang*180/Math.PI + 62], LW*3.4, LW*0.7, 0.30, w, h);
+  engOutline(c, path, LW*1.15, 0.90);
+  /* 主脈と側脈。葉の外へ出ないよう輪郭でクリップする */
+  c.save(); path(c); c.clip();
+  c.globalAlpha = 0.50; c.lineWidth = LW*0.7;
+  c.beginPath(); c.moveTo(x0,y0); c.lineTo(tx,ty); c.stroke();
+  const vn = r.int(3,5);
+  for(let i=1;i<=vn;i++){
+    const s = i/(vn+1);
+    const px = x0+dx*len*s, py = y0+dy*len*s;
+    const sp = Math.sin(s*Math.PI)*bw*0.8;
+    for(const sg of [1,-1]){
+      c.beginPath(); c.moveTo(px,py);
+      c.quadraticCurveTo(px+dx*len*0.09+nx*sp*0.6*sg, py+dy*len*0.09+ny*sp*0.6*sg,
+                         px+dx*len*0.15+nx*sp*sg,     py+dy*len*0.15+ny*sp*sg);
+      c.stroke();
+    }
+  }
+  c.restore();
+}
+function plateFlower(c, x, y, R, LW, r, w, h){
+  if(r.chance(0.55)){
+    /* 花: 放射状の花弁 */
+    const petals = r.int(5,9), ph = r.range(0,6.28);
+    for(let i=0;i<petals;i++){
+      const a = ph + i/petals*Math.PI*2;
+      const dx=Math.cos(a), dy=Math.sin(a), nx=-dy, ny=dx;
+      const len = R*(0.85 + 0.30*Math.abs(Math.sin(i*2.3))), bw = R*0.32;
+      const path = (cc) => { cc.beginPath(); cc.moveTo(x,y);
+        cc.quadraticCurveTo(x+dx*len*0.5+nx*bw, y+dy*len*0.5+ny*bw, x+dx*len, y+dy*len);
+        cc.quadraticCurveTo(x+dx*len*0.5-nx*bw, y+dy*len*0.5-ny*bw, x, y); cc.closePath(); };
+      engShade(c, path, [a*180/Math.PI + 90], LW*3.0, LW*0.6, 0.24, w, h);
+      engOutline(c, path, LW*0.95, 0.85);
+    }
+    const core = (cc) => { cc.beginPath(); cc.arc(x,y,R*0.25,0,Math.PI*2); };
+    engShade(c, core, [30,120], LW*2.0, LW*0.7, 0.50, w, h);
+    engOutline(c, core, LW*1.1, 0.9);
+  } else {
+    /* 実・種子頭 */
+    const path = (cc) => { cc.beginPath(); cc.ellipse(x,y,R*0.70,R*1.02,0,0,Math.PI*2); };
+    engShade(c, path, [35,-35], LW*2.4, LW*0.7, 0.32, w, h);
+    engOutline(c, path, LW*1.25, 0.92);
+    /* 冠毛。放射直線だとトゲに見えるので短く弧を描かせる */
+    c.save(); c.globalAlpha = 0.40; c.lineWidth = LW*0.6;
+    const n = r.int(5,8);
+    for(let i=0;i<n;i++){
+      const a = -Math.PI/2 + (i-(n-1)/2)*0.26;
+      const l = R*0.55;
+      c.beginPath(); c.moveTo(x, y-R*0.95);
+      c.quadraticCurveTo(x+Math.cos(a)*l*0.6, y-R*0.95+Math.sin(a)*l*0.6,
+                         x+Math.cos(a)*l,     y-R*0.95+Math.sin(a)*l*0.9);
+      c.stroke();
+    }
+    c.restore();
+  }
+}
+function plateBotanical(c, w, h, r, LW){
+  const bx = w*r.range(0.44,0.56), by = h*0.94, ty = h*r.range(0.14,0.22);
+  const stem = engBez([bx,by], [bx+w*r.jit(0.16), h*0.72],
+                      [bx+w*r.jit(0.20), h*0.38], [bx+w*r.jit(0.08), ty], 44);
+  const n = r.int(3,6);
+  for(let i=0;i<n;i++){
+    const t = 0.20 + 0.58*(n>1 ? i/(n-1) : 0.5) + r.jit(0.04);
+    const p = stem[Math.max(0, Math.min(stem.length-1, Math.round(t*(stem.length-1))))];
+    const side = (i%2) ? 1 : -1;
+    /* 株元ほど葉を大きく。上へ行くほど小さくすると標本図らしい形になる */
+    const len = w*r.range(0.17,0.30) * (1.15 - 0.35*t);
+    const ang = side>0 ? r.range(-0.60,-0.05) : Math.PI + r.range(0.05,0.60);
+    plateLeaf(c, p[0], p[1], len, ang, LW, r, w, h);
+  }
+  engTaper(c, stem, LW*2.4, LW*1.0, 0.92);
+  plateFlower(c, stem[stem.length-1][0], ty, w*r.range(0.09,0.14), LW, r, w, h);
+  /* 標本台紙らしく、根元に短い地面線 */
+  c.save(); c.globalAlpha = 0.45; c.lineWidth = LW*0.9;
+  c.beginPath(); c.moveTo(bx-w*0.16, by); c.lineTo(bx+w*0.16, by); c.stroke(); c.restore();
+}
+
+/* --- 風景 ----------------------------------------------------------------- */
+function plateLandscape(c, w, h, r, LW){
+  const hz = h*r.range(0.54,0.66);
+  /* 空: 長く薄い水平の雲 */
+  c.save(); c.lineWidth = LW*0.7;
+  const clouds = r.int(4,8);
+  for(let i=0;i<clouds;i++){
+    c.globalAlpha = r.range(0.10,0.22);
+    const y = hz*r.range(0.10,0.74), len = w*r.range(0.30,0.80), x0 = w*r.range(-0.05,0.45);
+    const ph = r.range(0,6.28);
+    c.beginPath();
+    for(let k=0;k<=20;k++){
+      const u=k/20, xx=x0+u*len, yy=y+Math.sin(u*Math.PI*2+ph)*h*0.006;
+      k ? c.lineTo(xx,yy) : c.moveTo(xx,yy);
+    }
+    c.stroke();
+  }
+  c.restore();
+  /* 山: 奥から手前へ3層。奥ほどハッチを疎に、輪郭を細く */
+  const layers = [{top:0.26, sp:4.4, al:0.15, ang:62, lw:0.85},
+                  {top:0.18, sp:3.0, al:0.25, ang:57, lw:1.00},
+                  {top:0.10, sp:2.1, al:0.38, ang:66, lw:1.20}];
+  layers.forEach(L => {
+    const peaks = r.int(2,4), ph = r.range(0,6.28), ph2 = r.range(0,6.28);
+    const ph3 = r.range(0,6.28), tilt = r.range(-0.5,0.5);
+    const ridge = (cc) => {
+      cc.beginPath(); cc.moveTo(0,hz);
+      for(let k=0;k<=80;k++){
+        const u = k/80;
+        /* 峰の高さを大きなうねりと全体の傾きで不揃いにする。
+           同じ正弦の繰り返しだと稜線が反復模様に見えてしまう */
+        let e = 0.55 + 0.45*Math.abs(Math.sin(u*peaks*Math.PI + ph));
+        e *= 0.72 + 0.28*Math.sin(u*1.7 + ph3);
+        let y = hz - h*L.top*e - h*L.top*0.20*(u-0.5)*tilt;
+        y += h*0.010*Math.sin(u*13 + ph2);
+        cc.lineTo(u*w, y);
+      }
+      cc.lineTo(w,hz); cc.closePath();
+    };
+    engShade(c, ridge, [L.ang], LW*L.sp, LW*0.7, L.al, w, h);
+    engOutline(c, ridge, LW*L.lw, 0.62);
+  });
+  /* 水平線 */
+  c.save(); c.globalAlpha = 0.80; c.lineWidth = LW*1.2;
+  c.beginPath(); c.moveTo(0,hz); c.lineTo(w,hz); c.stroke(); c.restore();
+  /* 水面: 途切れた横線。反射を線の粗密だけで表す */
+  c.save(); c.lineWidth = LW*0.8;
+  for(let y=hz+LW*3; y<h*0.90; y+=LW*r.range(2.4,4.4)){
+    const seg = r.int(2,4);
+    c.globalAlpha = r.range(0.12,0.30);
+    for(let s2=0;s2<seg;s2++){
+      const x0 = w*r.range(0,0.74), len = w*r.range(0.08,0.28);
+      c.beginPath(); c.moveTo(x0,y); c.lineTo(x0+len,y); c.stroke();
+    }
+  }
+  c.restore();
+  /* 前景の岸。クロスハッチで一番濃い調子にして遠近を締める */
+  const fgPh = r.range(0,6.28), fgAmp = r.range(0.03,0.06);
+  const fg = (cc) => {
+    cc.beginPath(); cc.moveTo(0,h); cc.lineTo(0, h*0.86);
+    for(let k=0;k<=24;k++){
+      const u=k/24; cc.lineTo(u*w, h*0.86 + h*fgAmp*Math.sin(u*5 + fgPh));
+    }
+    cc.lineTo(w,h); cc.closePath();
+  };
+  engShade(c, fg, [52,-52], LW*2.0, LW*0.75, 0.32, w, h);
+  engOutline(c, fg, LW*1.0, 0.55);
+  /* 前景の樹。大きさの基準がないと山の遠さが読めないので数本だけ立てる */
+  const nt = r.int(2,5);
+  for(let i=0;i<nt;i++){
+    const x = w*r.range(0.04,0.96);
+    const by = h*0.86 + h*fgAmp*Math.sin((x/w)*5 + fgPh);
+    plateTree(c, x, by, h*r.range(0.10,0.19), LW, r, w, h);
+  }
+}
+/* 針葉樹1本。輪郭+片側ハッチだけで、遠景の山と調子を揃える */
+function plateTree(c, x, baseY, s, LW, r, w, h){
+  const tw = s*r.range(0.26,0.36);
+  const tiers = r.int(3,4);
+  const body = (cc) => {
+    cc.beginPath(); cc.moveTo(x, baseY-s);
+    for(let i=0;i<tiers;i++){
+      const t0 = (i+1)/tiers, t1 = i/tiers;
+      cc.lineTo(x + tw*t0, baseY - s*(1-t0));
+      cc.lineTo(x + tw*t0*0.62, baseY - s*(1-t0));
+    }
+    cc.lineTo(x + tw*0.30, baseY);
+    cc.lineTo(x - tw*0.30, baseY);
+    for(let i=tiers-1;i>=0;i--){
+      const t0 = (i+1)/tiers;
+      cc.lineTo(x - tw*t0*0.62, baseY - s*(1-t0));
+      cc.lineTo(x - tw*t0,      baseY - s*(1-t0));
+    }
+    cc.closePath();
+  };
+  engShade(c, body, [70], LW*2.0, LW*0.6, 0.40, w, h);
+  engOutline(c, body, LW*0.9, 0.75);
+  c.save(); c.globalAlpha=0.7; c.lineWidth=LW*0.8;
+  c.beginPath(); c.moveTo(x, baseY); c.lineTo(x, baseY-s*0.12); c.stroke(); c.restore();
+}
+
+/* --- 天体 ----------------------------------------------------------------- */
+function plateCelestial(c, w, h, r, LW){
+  const cx = w*0.5, cy = h*r.range(0.42,0.52), R = Math.min(w,h)*r.range(0.30,0.37);
+  const k  = r.range(0.15,0.80);                    // 明暗境界の膨らみ
+  const disc = (cc) => { cc.beginPath(); cc.arc(cx,cy,R,0,Math.PI*2); };
+  engShade(c, disc, [0], LW*3.8, LW*0.55, 0.12, w, h);   // 全面に極薄の調子
+  /* 影側: ターミネータ楕円と右の輪郭で囲まれた月形を、経線に沿ってハッチ */
+  c.save(); disc(c); c.clip();
+  c.beginPath();
+  c.ellipse(cx, cy, k*R, R, 0, -Math.PI/2, Math.PI/2, false);
+  c.arc(cx, cy, R, Math.PI/2, -Math.PI/2, true);
+  c.closePath(); c.clip();
+  c.globalAlpha = 0.40; c.lineWidth = LW*0.7;
+  for(let t=-1; t<=1.001; t+=0.09){
+    c.beginPath(); c.ellipse(cx, cy, Math.abs(t)*R, R, 0, -Math.PI/2, Math.PI/2, t<0); c.stroke();
+  }
+  c.restore();
+  engOutline(c, disc, LW*1.5, 0.95);
+  /* クレーター */
+  const nc = r.int(3,6);
+  for(let i=0;i<nc;i++){
+    const a = r.range(0,6.28), d = R*r.range(0.15,0.70), rr = R*r.range(0.06,0.15);
+    const px = cx+Math.cos(a)*d, py = cy+Math.sin(a)*d;
+    const cr = (cc) => { cc.beginPath(); cc.ellipse(px,py,rr,rr*0.82,0,0,Math.PI*2); };
+    engShade(c, cr, [20], LW*2.0, LW*0.6, 0.28, w, h);
+    engOutline(c, cr, LW*0.85, 0.55);
+  }
+  /* 外周の目盛り弧。天文図の体裁を作る */
+  c.save(); c.globalAlpha = 0.50; c.lineWidth = LW*0.8;
+  const RO = R*1.24;
+  c.beginPath(); c.arc(cx,cy,RO,Math.PI*0.12,Math.PI*0.88); c.stroke();
+  for(let i=0;i<=12;i++){
+    const a = Math.PI*0.12 + Math.PI*0.76*i/12, l = (i%3===0) ? LW*4.2 : LW*2.2;
+    c.beginPath();
+    c.moveTo(cx+Math.cos(a)*RO, cy+Math.sin(a)*RO);
+    c.lineTo(cx+Math.cos(a)*(RO+l), cy+Math.sin(a)*(RO+l)); c.stroke();
+  }
+  c.restore();
+}
+
+/* --- 器物・機械図 ---------------------------------------------------------- */
+function plateMechanism(c, w, h, r, LW){
+  const cx = w*0.46, cy = h*0.50, R = Math.min(w,h)*r.range(0.28,0.34);
+  const gearAt = (gx, gy, gr, teeth) => {
+    const gear = (cc) => {
+      cc.beginPath();
+      for(let i=0;i<teeth*2;i++){
+        const a = i/(teeth*2)*Math.PI*2, rad = (i%2===0) ? gr : gr*0.90;
+        const x = gx+Math.cos(a)*rad, y = gy+Math.sin(a)*rad;
+        i ? cc.lineTo(x,y) : cc.moveTo(x,y);
+      }
+      cc.closePath();
+    };
+    c.save(); c.lineJoin = 'miter'; c.miterLimit = 4;
+    engOutline(c, gear, LW*1.25, 0.95); c.restore();
+    /* リムの断面ハッチは45°。機械製図の慣習に合わせる */
+    const rim = (cc) => { cc.beginPath(); cc.arc(gx,gy,gr*0.86,0,Math.PI*2);
+                          cc.arc(gx,gy,gr*0.70,0,Math.PI*2,true); };
+    engShade(c, rim, [45], LW*2.2, LW*0.7, 0.42, w, h);
+    engOutline(c, rim, LW*0.85, 0.65);
+    return gear;
+  };
+  gearAt(cx, cy, R, r.int(15,22));
+  /* スポーク */
+  const spokes = r.int(4,7), sph = r.range(0,1.2);
+  for(let i=0;i<spokes;i++){
+    const a = sph + i/spokes*Math.PI*2, bw = R*0.055;
+    const nx = -Math.sin(a), ny = Math.cos(a), ca = Math.cos(a), sa = Math.sin(a);
+    const sp = engPoly([[cx+ca*R*0.22+nx*bw, cy+sa*R*0.22+ny*bw],
+                        [cx+ca*R*0.70+nx*bw, cy+sa*R*0.70+ny*bw],
+                        [cx+ca*R*0.70-nx*bw, cy+sa*R*0.70-ny*bw],
+                        [cx+ca*R*0.22-nx*bw, cy+sa*R*0.22-ny*bw]]);
+    engShade(c, sp, [45], LW*2.2, LW*0.7, 0.38, w, h);
+    engOutline(c, sp, LW*0.9, 0.8);
+  }
+  /* ハブと軸穴 */
+  const hub  = (cc) => { cc.beginPath(); cc.arc(cx,cy,R*0.22,0,Math.PI*2); };
+  const bore = (cc) => { cc.beginPath(); cc.arc(cx,cy,R*0.095,0,Math.PI*2); };
+  engShade(c, hub, [45], LW*2.0, LW*0.7, 0.46, w, h);
+  engOutline(c, hub, LW*1.1, 0.9);
+  engOutline(c, bore, LW*1.0, 0.9);
+  /* 一点鎖線の中心線 */
+  c.save(); c.globalAlpha = 0.42; c.lineWidth = LW*0.6;
+  c.setLineDash([LW*5, LW*2.2, LW*1.1, LW*2.2]);
+  c.beginPath();
+  c.moveTo(cx-R*1.30, cy); c.lineTo(cx+R*1.30, cy);
+  c.moveTo(cx, cy-R*1.30); c.lineTo(cx, cy+R*1.30);
+  c.stroke(); c.setLineDash([]); c.restore();
+  /* 噛み合う小歯車 */
+  const sr = R*r.range(0.34,0.46);
+  const sa2 = r.range(-0.9,0.3);
+  gearAt(cx + Math.cos(sa2)*(R+sr)*0.99, cy + Math.sin(sa2)*(R+sr)*0.99, sr, r.int(7,11));
+}
+
+/* --- 鉱物結晶 ------------------------------------------------------------- */
+function plateMineral(c, w, h, r, LW){
+  const drawXtal = (ox, oy, Rx, H, Pa, tone) => {
+    const Ry = Rx*0.46;
+    const L  = [ox-Rx, oy],        Ml = [ox-Rx*0.5, oy+Ry];
+    const Mr = [ox+Rx*0.5, oy+Ry], Rr = [ox+Rx, oy];
+    const A  = [ox, oy-Pa];
+    /* 手前の3面(錐) */
+    const tops = [[A,L,Ml],[A,Ml,Mr],[A,Mr,Rr]];
+    /* 手前の3面(柱) */
+    const sides = [[L,Ml,[Ml[0],Ml[1]+H],[L[0],L[1]+H]],
+                   [Ml,Mr,[Mr[0],Mr[1]+H],[Ml[0],Ml[1]+H]],
+                   [Mr,Rr,[Rr[0],Rr[1]+H],[Mr[0],Mr[1]+H]]];
+    /* 面ごとに角度と濃さを変える。左が陰、中央が明、右が中間 */
+    const face = [{ang:72, al:0.42}, {ang:90, al:0.14}, {ang:108, al:0.30}];
+    tops.forEach((p,i) => {
+      const fn = engPoly(p);
+      engShade(c, fn, [face[i].ang], LW*2.6, LW*0.65, face[i].al*tone, w, h);
+      engOutline(c, fn, LW*1.0, 0.85);
+    });
+    sides.forEach((p,i) => {
+      const fn = engPoly(p);
+      engShade(c, fn, [face[i].ang], LW*2.2, LW*0.7, (face[i].al+0.08)*tone, w, h);
+      engOutline(c, fn, LW*1.05, 0.88);
+    });
+    engOutline(c, engPoly([[L[0],L[1]+H],[Ml[0],Ml[1]+H],[Mr[0],Mr[1]+H],[Rr[0],Rr[1]+H]], false),
+               LW*1.15, 0.9);
+  };
+  const S = Math.min(w,h);
+  drawXtal(w*0.44, h*r.range(0.30,0.36), S*r.range(0.24,0.29), S*r.range(0.30,0.40), S*r.range(0.16,0.24), 1.0);
+  drawXtal(w*0.70, h*r.range(0.46,0.52), S*r.range(0.13,0.17), S*r.range(0.16,0.22), S*r.range(0.09,0.13), 0.85);
+  /* 台座の影。結晶が浮かないよう地面側だけ締める */
+  const gy = h*0.86, gph = r.range(0,6.28);
+  const ground = (cc) => {
+    cc.beginPath(); cc.moveTo(0,h); cc.lineTo(0,gy);
+    for(let k=0;k<=20;k++){ const u=k/20; cc.lineTo(u*w, gy + h*0.02*Math.sin(u*4+gph)); }
+    cc.lineTo(w,h); cc.closePath();
+  };
+  engShade(c, ground, [40], LW*2.6, LW*0.7, 0.22, w, h);
+  engOutline(c, ground, LW*0.9, 0.5);
+}
+
+/* --- 幾何図版 v2 — 糸模型・図学・結晶図 (TECH_FIELD) ----------------------- */
+/* 19世紀の糸張り数学模型(オリヴィエ)と図学教科書の図版の様式。
+   線は3階調: 輪郭 LW×1.05 / 糸・破線 LW×0.5 / ハッチ LW×0.5。
+   頂点・軸の小さなイタリック(a, B, c …)が「教科書の図」の署名になる */
+function rot3(p, ax, ay){
+  const y2 = p[1]*Math.cos(ax) - p[2]*Math.sin(ax);
+  const z2 = p[1]*Math.sin(ax) + p[2]*Math.cos(ax);
+  const x2 = p[0]*Math.cos(ay) + z2*Math.sin(ay);
+  const z3 = -p[0]*Math.sin(ay) + z2*Math.cos(ay);
+  return [x2, y2, z3];
+}
+function figDash(c, x0, y0, x1, y1, lw){
+  c.save(); c.lineWidth = lw; c.setLineDash([lw*2.6, lw*2.2]);
+  c.beginPath(); c.moveTo(x0,y0); c.lineTo(x1,y1); c.stroke(); c.restore();
+}
+function figDot(c, x, y, r){ c.beginPath(); c.arc(x,y,r,0,Math.PI*2); c.fill(); }
+function figLabel(c, t, x, y, size){
+  c.save(); c.font = 'italic 400 ' + Math.round(size) + 'px "EB Garamond", serif';
+  c.textBaseline = 'alphabetic'; c.fillText(t, x, y); c.restore();
+}
+function figHatchClip(c, pathFn, angle, spacing, lw, alpha, w, h){
+  c.save(); pathFn(c); c.clip(); engHatch(c, angle, spacing, lw, alpha, w, h); c.restore();
+}
+
+/* 回転双曲面の糸模型。糸孔の点まで打つと途端に模型らしくなる */
+function plateStrings(c, w, h, r, LW){
+  c.fillStyle = c.strokeStyle;
+  const cx = w/2, ty = h*0.10, by = h*0.90;
+  const rx = Math.min(w*0.46, h*0.42), ry = rx*0.19;
+  const N = r.int(40,48), tw = r.range(58,74)*Math.PI/180;
+  c.lineWidth = LW*0.5; c.globalAlpha = 0.92;
+  for(let i=0;i<N;i++){
+    const t = i/N*Math.PI*2;
+    const px = cx+rx*Math.cos(t),    py = ty+ry*Math.sin(t);
+    const qx = cx+rx*Math.cos(t+tw), qy = by+ry*Math.sin(t+tw);
+    c.beginPath(); c.moveTo(px,py); c.lineTo(qx,qy); c.stroke();
+    figDot(c,px,py,LW*0.55); figDot(c,qx,qy,LW*0.55);
+  }
+  c.globalAlpha = 1; c.lineWidth = LW*1.05;
+  for(const yy of [ty,by]){ c.beginPath(); c.ellipse(cx,yy,rx,ry,0,0,Math.PI*2); c.stroke(); }
+  figDash(c, cx, ty-ry-h*0.045, cx, by+ry+h*0.045, LW*0.5);
+  const fs = LW*4.4;
+  figLabel(c,'a',  cx+LW*1.6, ty-ry-h*0.016, fs);
+  figLabel(c,'a\u2019', cx+LW*1.6, by+ry+h*0.055, fs);
+}
+
+/* ねじれ四辺形に張った糸の鞍(双曲放物面)。直線と等分は射影で保存されるので
+   画面座標で直接組んでよい。第2の糸族は帯色連動のアクセント(無指定なら墨) */
+function plateSaddle(c, w, h, r, LW){
+  c.fillStyle = c.strokeStyle;
+  const cx = w/2, cy = h/2 + h*0.01, k = Math.min(w,h);
+  const j = a => r.jit(k*a);
+  const A = [cx-k*0.315+j(.02), cy+k*0.245+j(.02)];
+  const B = [cx-k*0.190+j(.02), cy-k*0.295+j(.02)];
+  const C = [cx+k*0.315+j(.02), cy+k*0.190+j(.02)];
+  const D = [cx+k*0.100+j(.02), cy-k*0.225+j(.02)];
+  const lerp = (p,q,t)=>[p[0]+(q[0]-p[0])*t, p[1]+(q[1]-p[1])*t];
+  const seg  = (p,q)=>{ c.beginPath(); c.moveTo(p[0],p[1]); c.lineTo(q[0],q[1]); c.stroke(); };
+  const n = 16, acc = c.__accent;
+  c.lineWidth = LW*0.5; c.globalAlpha = 0.92;
+  c.save(); if(acc) c.strokeStyle = acc;
+  for(let i=1;i<n;i++) seg(lerp(A,D,i/n), lerp(B,C,i/n));
+  c.restore();
+  for(let i=1;i<n;i++) seg(lerp(A,B,i/n), lerp(D,C,i/n));
+  c.globalAlpha = 1; c.lineWidth = LW*1.1;
+  seg(A,B); seg(B,C); seg(C,D); seg(D,A);
+  const fs = LW*4.4;
+  figLabel(c,'A', A[0]-fs*1.0, A[1]+fs*0.9, fs);
+  figLabel(c,'B', B[0]-fs*0.3, B[1]-fs*0.5, fs);
+  figLabel(c,'C', C[0]+fs*0.35, C[1]+fs*0.5, fs);
+  figLabel(c,'D', D[0]+fs*0.15, D[1]-fs*0.5, fs);
+}
+
+/* 円錐を平面で切る断面図。断面の楕円にだけハッチを入れる図学の定番 */
+function plateCone(c, w, h, r, LW){
+  c.fillStyle = c.strokeStyle;
+  const cx = w/2, vy = h*0.08, by = h*0.86;
+  const brx = Math.min(w*0.42, h*0.40), bry = brx*0.20;
+  figDash(c, cx, vy-h*0.045, cx, by+bry+h*0.04, LW*0.5);
+  c.lineWidth = LW*1.05;
+  c.beginPath(); c.ellipse(cx,by,brx,bry,0,0,Math.PI); c.stroke();
+  c.save(); c.lineWidth = LW*0.5; c.setLineDash([LW*2.4, LW*2.2]);
+  c.beginPath(); c.ellipse(cx,by,brx,bry,0,Math.PI,Math.PI*2); c.stroke(); c.restore();
+  c.beginPath(); c.moveTo(cx,vy); c.lineTo(cx-brx,by); c.stroke();
+  c.beginPath(); c.moveTo(cx,vy); c.lineTo(cx+brx,by); c.stroke();
+  const th = (-16 + r.jit(5))*Math.PI/180;
+  const ecy = (vy+by)/2 + h*0.02, ecx = cx + w*0.008;
+  const ea = brx*((ecy-vy)/(by-vy))*1.12, eb = ea*0.24;
+  const pt = t => [ecx + ea*Math.cos(t)*Math.cos(th) - eb*Math.sin(t)*Math.sin(th),
+                   ecy + ea*Math.cos(t)*Math.sin(th) + eb*Math.sin(t)*Math.cos(th)];
+  const path = cc => { cc.beginPath();
+    for(let i=0;i<=90;i++){ const p = pt(i/90*Math.PI*2); i?cc.lineTo(p[0],p[1]):cc.moveTo(p[0],p[1]); }
+    cc.closePath(); };
+  figHatchClip(c, path, 62, LW*2.6, LW*0.5, 0.55, w, h);
+  c.lineWidth = LW*1.1; c.beginPath();
+  for(let i=0;i<=90;i++){ const p = pt(i/90*Math.PI); i?c.lineTo(p[0],p[1]):c.moveTo(p[0],p[1]); }
+  c.stroke();
+  c.save(); c.lineWidth = LW*0.5; c.setLineDash([LW*2.2, LW*2.0]); c.beginPath();
+  for(let i=0;i<=90;i++){ const p = pt(Math.PI + i/90*Math.PI); i?c.lineTo(p[0],p[1]):c.moveTo(p[0],p[1]); }
+  c.stroke(); c.restore();
+  const p0 = pt(0), p1 = pt(Math.PI), ext = w*0.085;
+  figDash(c, p0[0], p0[1], p0[0]+ext, p0[1]+ext*Math.tan(th), LW*0.5);
+  figDash(c, p1[0], p1[1], p1[0]-ext, p1[1]-ext*Math.tan(th), LW*0.5);
+  figLabel(c,'V', cx+LW*1.6, vy-LW*1.2, LW*4.4);
+}
+
+/* 結晶図(六角柱+両錐)。隠線は破線、暗い面にハッチ、c軸と面記号の文字 */
+function plateCrystal(c, w, h, r, LW){
+  c.fillStyle = c.strokeStyle;
+  const cx = w/2, cy = h/2, k = Math.min(w,h)*0.285;
+  const ph = r.range(0, Math.PI/3), hh = 0.82, ap = 1.62;
+  const hexv = []; for(let i=0;i<6;i++){ const a=i*Math.PI/3+ph; hexv.push([Math.cos(a), Math.sin(a)]); }
+  const Vt = hexv.map(p=>[p[0], hh, p[1]]), Vb = hexv.map(p=>[p[0], -hh, p[1]]);
+  const AT = [0, ap, 0], AB = [0, -ap, 0];
+  const ax = (12+r.jit(6))*Math.PI/180, ay = (22+r.jit(9))*Math.PI/180;
+  const R3 = p => rot3(p, ax, ay);
+  const P  = p => { const q = R3(p); return [cx+q[0]*k, cy-q[1]*k]; };
+  const faces = [];
+  for(let i=0;i<6;i++){ const jn=(i+1)%6;
+    faces.push([Vt[i],Vt[jn],Vb[jn],Vb[i]]);
+    faces.push([AT,Vt[i],Vt[jn]]);
+    faces.push([AB,Vb[jn],Vb[i]]);
+  }
+  const cmp = (a,b)=>a[0]-b[0]||a[1]-b[1]||a[2]-b[2];
+  const key = (p,q)=>JSON.stringify([p,q].slice().sort(cmp));
+  const vis = new Set(), hid = new Set(), shade = [];
+  const light = [-0.45, 0.60, 0.66];
+  for(const f of faces){
+    const rr = f.map(R3);
+    const u  = [rr[1][0]-rr[0][0], rr[1][1]-rr[0][1], rr[1][2]-rr[0][2]];
+    const v2 = [rr[2][0]-rr[0][0], rr[2][1]-rr[0][1], rr[2][2]-rr[0][2]];
+    let n = [u[1]*v2[2]-u[2]*v2[1], u[2]*v2[0]-u[0]*v2[2], u[0]*v2[1]-u[1]*v2[0]];
+    const L = Math.hypot(n[0],n[1],n[2]) || 1; n = n.map(x=>x/L);
+    const eks = f.map((p,i)=>key(p, f[(i+1)%f.length]));
+    if(n[2] > 0){
+      eks.forEach(e=>vis.add(e));
+      shade.push([n[0]*light[0]+n[1]*light[1]+n[2]*light[2], f.map(P)]);
+    } else eks.forEach(e=>hid.add(e));
+  }
+  for(const e of hid){ if(vis.has(e)) continue;
+    const pq = JSON.parse(e), a = P(pq[0]), b = P(pq[1]);
+    figDash(c, a[0],a[1], b[0],b[1], LW*0.5);
+  }
+  shade.sort((a,b)=>a[0]-b[0]);
+  shade.slice(0,3).forEach((sf,i)=>{
+    const path = cc => { cc.beginPath();
+      sf[1].forEach((p,ii)=>ii?cc.lineTo(p[0],p[1]):cc.moveTo(p[0],p[1])); cc.closePath(); };
+    figHatchClip(c, path, 52, LW*(i<2?2.2:3.1), LW*0.5, 0.5, w, h);
+  });
+  c.lineWidth = LW*1.05;
+  for(const e of vis){ const pq = JSON.parse(e), a = P(pq[0]), b = P(pq[1]);
+    c.beginPath(); c.moveTo(a[0],a[1]); c.lineTo(b[0],b[1]); c.stroke(); }
+  const top = P(AT), bot = P(AB), fs = LW*4.4;
+  figDash(c, top[0], top[1]-fs*2.0, top[0], top[1]-LW, LW*0.5);
+  figDash(c, bot[0], bot[1]+LW, bot[0], bot[1]+fs*2.0, LW*0.5);
+  figLabel(c,'c', top[0]+LW*1.4, top[1]-fs*1.4, fs);
+  const mid = P([(Vt[0][0]+Vb[1][0])/2, 0, (Vt[0][2]+Vb[1][2])/2]);
+  figLabel(c,'m', mid[0]-fs*0.3, mid[1], fs);
+}
+
+/* 二十面体と外接球。大円は破線、頂点3つに記号 */
+function platePolysphere(c, w, h, r, LW){
+  c.fillStyle = c.strokeStyle;
+  const cx = w/2, cy = h/2, k = Math.min(w,h)*0.235;
+  const gr = (1+Math.sqrt(5))/2;
+  const V = [[-1,gr,0],[1,gr,0],[-1,-gr,0],[1,-gr,0],[0,-1,gr],[0,1,gr],
+             [0,-1,-gr],[0,1,-gr],[gr,0,-1],[gr,0,1],[-gr,0,-1],[-gr,0,1]];
+  const Fc = [[0,11,5],[0,5,1],[0,1,7],[0,7,10],[0,10,11],[1,5,9],[5,11,4],[11,10,2],
+              [10,7,6],[7,1,8],[3,9,4],[3,4,2],[3,2,6],[3,6,8],[3,8,9],[4,9,5],
+              [2,4,11],[6,2,10],[8,6,7],[9,8,1]];
+  const ax = (22+r.jit(7))*Math.PI/180, ay = (33+r.jit(9))*Math.PI/180;
+  const R = V.map(p=>rot3(p, ax, ay));
+  const P = R.map(p=>[cx+p[0]*k, cy-p[1]*k]);
+  let Rs = 0; for(const p of P) Rs = Math.max(Rs, Math.hypot(p[0]-cx, p[1]-cy));
+  Rs += LW*1.6;
+  c.lineWidth = LW*0.55;
+  c.beginPath(); c.arc(cx,cy,Rs,0,Math.PI*2); c.stroke();
+  c.lineWidth = LW*0.5;
+  for(let i=0;i<60;i+=2){
+    const a0 = i/60*Math.PI*2, a1 = (i+1)/60*Math.PI*2;
+    c.beginPath();
+    c.moveTo(cx+Rs*Math.cos(a0), cy+Rs*0.30*Math.sin(a0));
+    c.lineTo(cx+Rs*Math.cos(a1), cy+Rs*0.30*Math.sin(a1)); c.stroke();
+  }
+  const light = [-0.45, 0.65, 0.6];
+  const ek = (a,b)=>a<b ? a+'-'+b : b+'-'+a;
+  const vis = new Set(), all = new Set(), shade = [];
+  for(const f of Fc){
+    for(let i=0;i<3;i++) all.add(ek(f[i], f[(i+1)%3]));
+    const a = R[f[0]], b = R[f[1]], c2 = R[f[2]];
+    const u  = [b[0]-a[0], b[1]-a[1], b[2]-a[2]];
+    const v2 = [c2[0]-a[0], c2[1]-a[1], c2[2]-a[2]];
+    let n = [u[1]*v2[2]-u[2]*v2[1], u[2]*v2[0]-u[0]*v2[2], u[0]*v2[1]-u[1]*v2[0]];
+    const L = Math.hypot(n[0],n[1],n[2]) || 1; n = n.map(x=>x/L);
+    if(n[2] > 0){
+      for(let i=0;i<3;i++) vis.add(ek(f[i], f[(i+1)%3]));
+      shade.push([n[0]*light[0]+n[1]*light[1]+n[2]*light[2], f.map(ii=>P[ii])]);
+    }
+  }
+  for(const e of all){ if(vis.has(e)) continue;
+    const ab = e.split('-').map(Number);
+    figDash(c, P[ab[0]][0], P[ab[0]][1], P[ab[1]][0], P[ab[1]][1], LW*0.45);
+  }
+  shade.sort((a,b)=>a[0]-b[0]);
+  shade.slice(0,3).forEach((sf,i)=>{
+    const path = cc => { cc.beginPath();
+      sf[1].forEach((p,ii)=>ii?cc.lineTo(p[0],p[1]):cc.moveTo(p[0],p[1])); cc.closePath(); };
+    figHatchClip(c, path, 48, LW*(i<2?2.2:3.1), LW*0.5, 0.5, w, h);
+  });
+  c.lineWidth = LW*1.0;
+  for(const e of vis){ const ab = e.split('-').map(Number);
+    c.beginPath(); c.moveTo(P[ab[0]][0], P[ab[0]][1]);
+    c.lineTo(P[ab[1]][0], P[ab[1]][1]); c.stroke(); }
+  const ids = Array.from(new Set(Array.from(vis).flatMap(e=>e.split('-').map(Number))))
+                .sort((a,b)=>R[b][2]-R[a][2]).slice(0,3);
+  const fs = LW*4.4, LBL = ['A','B','C'];
+  ids.forEach((vi,i)=>figLabel(c, LBL[i], P[vi][0]+LW*1.2, P[vi][1]-LW*1.2, fs));
+}
+
+/* --- 型押し装飾 v2 (EN_CLASSIC framed) ------------------------------------- */
+/* ヴィクトリア朝クロス装の型押しの様式。2色以内・反復・枠、が家訓 */
+function plateMedallion(c, w, h, r, LW){
+  c.fillStyle = c.strokeStyle;
+  const cx = w/2, cy = h/2, Rm = Math.min(w,h)/2 - LW*2;
+  const ring = (rr,lw)=>{ c.lineWidth=lw; c.beginPath(); c.arc(cx,cy,rr,0,Math.PI*2); c.stroke(); };
+  ring(Rm, LW*0.5); ring(Rm-LW*1.6, LW*0.5);
+  const seq = ['w15','w06','tick','w06','dot','w15','w06','tick'];
+  let rr = Math.min(w,h)*0.085;
+  for(const kind of seq){
+    if(rr > Rm-LW*4) break;
+    if(kind==='w15') ring(rr, LW*1.4);
+    else if(kind==='w06') ring(rr, LW*0.55);
+    else if(kind==='tick'){
+      c.lineWidth = LW*0.5;
+      for(let t=0;t<40;t++){ const a = t/40*Math.PI*2;
+        c.beginPath();
+        c.moveTo(cx+(rr-LW*1.1)*Math.cos(a), cy+(rr-LW*1.1)*Math.sin(a));
+        c.lineTo(cx+(rr+LW*1.1)*Math.cos(a), cy+(rr+LW*1.1)*Math.sin(a)); c.stroke(); }
+    } else {
+      for(let t=0;t<28;t++){ const a = t/28*Math.PI*2;
+        figDot(c, cx+rr*Math.cos(a), cy+rr*Math.sin(a), LW*0.55); }
+    }
+    rr += Math.min(w,h)*0.052;
+  }
+  const a2 = Math.min(w,h)*0.098;
+  c.lineWidth = LW*0.8;
+  for(const rot of [0, Math.PI/4]){
+    c.beginPath();
+    for(let i=0;i<4;i++){ const a = rot + i*Math.PI/2;
+      const px = cx+a2*Math.cos(a), py = cy+a2*Math.sin(a);
+      i?c.lineTo(px,py):c.moveTo(px,py); }
+    c.closePath(); c.stroke();
+  }
+  figDot(c, cx, cy, LW*1.2);
+  const m = LW*4.2, ln = Math.min(w,h)*0.075;
+  for(const sx of [m, w-m]) for(const sy of [m, h-m]){
+    const dx = sx<cx?1:-1, dy = sy<cy?1:-1;
+    c.lineWidth = LW*0.55;
+    for(let kk=0;kk<3;kk++){
+      c.beginPath(); c.moveTo(sx+dx*kk*LW*2.4, sy);
+      c.lineTo(sx+dx*kk*LW*2.4, sy+dy*(ln-kk*LW*1.8)); c.stroke();
+      c.beginPath(); c.moveTo(sx, sy+dy*kk*LW*2.4);
+      c.lineTo(sx+dx*(ln-kk*LW*1.8), sy+dy*kk*LW*2.4); c.stroke();
+    }
+  }
+}
+
+/* 反復小紋。菱形+点を半ピッチずらしで敷き詰める(布装の型押しの直系) */
+function platePattern(c, w, h, r, LW){
+  c.fillStyle = c.strokeStyle;
+  const sp = Math.min(w,h)*0.16, rad = sp*0.30;
+  c.lineWidth = LW*0.6;
+  let row = 0;
+  for(let yy = sp*0.55; yy < h - sp*0.2; yy += sp*0.86, row++){
+    const off = row%2 ? sp/2 : 0;
+    for(let xx = sp*0.55 + off; xx < w - sp*0.2; xx += sp){
+      c.beginPath();
+      c.moveTo(xx, yy-rad); c.lineTo(xx+rad, yy);
+      c.lineTo(xx, yy+rad); c.lineTo(xx-rad, yy);
+      c.closePath(); c.stroke();
+      figDot(c, xx, yy, LW*0.5);
+    }
+  }
+}
+
+/* 隅飾りの扇+中央の菱形。宝石(GEM)の題にはこれを */
+function plateCorners(c, w, h, r, LW){
+  c.fillStyle = c.strokeStyle;
+  const cx = w/2, cy = h/2, m = LW*2.2, fr = Math.min(w,h)*0.30;
+  const corners = [[m,m,0],[w-m,m,Math.PI/2],[w-m,h-m,Math.PI],[m,h-m,Math.PI*1.5]];
+  for(const co of corners){
+    const px = co[0], py = co[1], a0 = co[2];
+    c.lineWidth = LW*0.55;
+    for(let i=0;i<9;i++){ const a = a0 + i*(Math.PI/2)/8;
+      c.beginPath(); c.moveTo(px,py);
+      c.lineTo(px+fr*Math.cos(a), py+fr*Math.sin(a)); c.stroke(); }
+    c.lineWidth = LW*0.6;
+    for(const rr of [fr*0.52, fr*0.80]){
+      c.beginPath(); c.arc(px,py,rr,a0,a0+Math.PI/2); c.stroke(); }
+  }
+  const k2 = Math.min(w,h);
+  const lz = [[k2*0.135, k2*0.200, LW*1.0],[k2*0.095, k2*0.145, LW*0.55]];
+  for(const zz of lz){
+    c.lineWidth = zz[2]; c.beginPath();
+    c.moveTo(cx, cy-zz[1]); c.lineTo(cx+zz[0], cy);
+    c.lineTo(cx, cy+zz[1]); c.lineTo(cx-zz[0], cy);
+    c.closePath(); c.stroke();
+  }
+  figDot(c, cx, cy, LW*1.1);
+}
+
+/* --- 入口 ------------------------------------------------------------------
+   o = {kinds, kind, inkCol, paperCol, accentCol}。kinds でシリーズの様式に絞り、
+   kind(books.json の figure)で1冊だけ図柄を指名できる */
+const PLATE_FN = { botanical:plateBotanical, landscape:plateLandscape,
+                   celestial:plateCelestial, mechanism:plateMechanism, mineral:plateMineral,
+                   strings:plateStrings, saddle:plateSaddle, cone:plateCone,
+                   crystal:plateCrystal, polysphere:platePolysphere,
+                   medallion:plateMedallion, pattern:platePattern, corners:plateCorners };
+function proceduralPlate(w, h, seed, o){
+  o = o || {};
+  const cv = newCanvas(w,h), c = cv.getContext('2d');
+  const r  = makeRng(seed);
+  const LW = Math.max(1.6, w*0.0055);
+  c.fillStyle = o.paperCol || '#F2EEE4'; c.fillRect(0,0,w,h);
+  c.strokeStyle = o.inkCol || '#2A2A28';
+  c.lineCap = 'round'; c.lineJoin = 'round';
+  const kinds = (o.kinds && o.kinds.length) ? o.kinds : PLATE_KINDS;
+  const picked = r.pick(kinds);
+  const kind  = (o.kind && PLATE_FN[o.kind]) ? o.kind : picked;
+  c.__accent = o.accentCol || null;
+  /* 風景と反復小紋は裁ち落とし前提なので余白を取らない */
+  const pad = (kind==='landscape' || kind==='pattern') ? 0 : Math.min(w,h)*0.06;
+  c.save(); c.translate(pad,pad);
+  PLATE_FN[kind](c, w-pad*2, h-pad*2, r, LW);
+  c.restore();
+  c.globalAlpha = 1;
+  return cv;
+}
+
+/* --- 画像処理メニュー (SPEC §5)。1冊2つまで、3段重ね禁止 ------------------- */
+function applyImageFx(srcCanvasOrImg, w, h, fxList, opt){
+  const fx = (fxList||[]).slice(0, IMAGE_FX_MAX);
+  const cv = newCanvas(w,h), c = cv.getContext('2d');
+  /* contain は縦横比を保つぶん余白が出る。透明のまま残さず地色を敷く */
+  if(opt.contain && opt.paperCol){ c.fillStyle = opt.paperCol; c.fillRect(0,0,w,h); }
+  /* drawImage時に効くフィルタ(mono/blur)は先に組み立てる */
+  const filters = [];
+  if(fx.includes('mono')) filters.push('grayscale(1) contrast(1.15)');
+  if(fx.includes('blur')) filters.push(`blur(${opt.blurPx||BLUR_DEFAULT_PX}px)`);
+  c.filter = filters.length ? filters.join(' ') : 'none';
+  if(opt.contain) drawImageContain(c, srcCanvasOrImg, 0, 0, w, h);
+  else            drawImageCover(c, srcCanvasOrImg, 0, 0, w, h);
+  c.filter = 'none';
+
+  if(fx.includes('duotone')){
+    const im = c.getImageData(0,0,w,h), d = im.data;
+    const A = hex2rgb(opt.duoA||'#1E1B18'), B = hex2rgb(opt.duoB||'#F2EEE4');
+    for(let i=0;i<d.length;i+=4){
+      const l = (0.2126*d[i] + 0.7152*d[i+1] + 0.0722*d[i+2])/255;
+      d[i]   = A[0] + (B[0]-A[0])*l;
+      d[i+1] = A[1] + (B[1]-A[1])*l;
+      d[i+2] = A[2] + (B[2]-A[2])*l;
+    }
+    c.putImageData(im,0,0);
+  }
+  if(fx.includes('paper')){
+    c.save(); c.globalCompositeOperation='screen'; c.globalAlpha=0.16;
+    c.fillStyle = opt.paperCol || '#F4EFE3'; c.fillRect(0,0,w,h); c.restore();
+  }
+  if(fx.includes('gradient')){
+    const dir = opt.gradDir || 'bottom';
+    const gr = dir==='top' ? c.createLinearGradient(0,0,0,h*0.55) : c.createLinearGradient(0,h,0,h*0.45);
+    gr.addColorStop(0, `rgba(0,0,0,${opt.gradA!=null?opt.gradA:0.55})`);
+    gr.addColorStop(1, 'rgba(0,0,0,0)');
+    c.fillStyle = gr; c.fillRect(0,0,w,h);
+  }
+  return cv;
+}
+
+/* ==========================================================================
+   10. シリーズ実装の補助
+   ========================================================================== */
+
+/* --- 数字だけ別書体で組む (SPEC §3 S2「数字=Archivo Black」) --------------- */
+const DIGIT_RE = /[0-9]/;
+const famFor = (ch, a, b) => DIGIT_RE.test(ch) ? b : a;   // a/b = {fam, weight}
+function measureMixed(ctx, s, size, a, b, track){
+  const arr = Array.from(s); let w = 0;
+  arr.forEach((ch,i) => {
+    const f = famFor(ch,a,b); setFont(ctx, f.fam, f.weight, size);
+    w += ctx.measureText(ch).width; if(i < arr.length-1) w += track;
+  });
+  return w;
+}
+function wrapMixed(ctx, text, size, a, b, track, maxW, splitOversize){
+  const out = [];
+  const meas = (s) => measureMixed(ctx, s, size, a, b, track);
+  for(const para of String(text).split(FORCE_BR)){
+    let atoms = [];
+    const arr = Array.from(para);
+    for(let i=0;i<arr.length;){
+      if(arr[i]===' '){ atoms.push({t:' ', sp:true}); i++; continue; }
+      if(LATIN_RUN.test(arr[i])){
+        let j=i; while(j<arr.length && LATIN_RUN.test(arr[j])) j++;
+        atoms.push({t:arr.slice(i,j).join('')}); i=j; continue;
+      }
+      if(KATA_RUN.test(arr[i])){
+        let j=i; while(j<arr.length && KATA_RUN.test(arr[j])) j++;
+        atoms.push({t:arr.slice(i,j).join('')}); i=j; continue;
+      }
+      atoms.push({t:arr[i]}); i++;
+    }
+    if(splitOversize){
+      atoms = atoms.flatMap(at => (!at.sp && Array.from(at.t).length > 1 && meas(at.t) > maxW)
+                ? Array.from(at.t).map(ch => ({t:ch})) : [at]);
+    }
+    let line = '', w = 0;
+    const push = () => { out.push(line.replace(/\s+$/,'')); line=''; w=0; };
+    for(const at of atoms){
+      const aw = meas(at.t) + (line ? track : 0);
+      if(line && w + aw > maxW){
+        if(Array.from(at.t).length===1 && NO_LINE_START.has(at.t)){ line += at.t; w += aw; continue; }   // ぶら下げ
+        const last = line[line.length-1];
+        if(last && NO_LINE_END.has(last)){ line = line.slice(0,-1); push(); line = last; w = meas(last); }
+        else push();
+        if(at.sp) continue;             // 行頭の空白は捨てる
+      }
+      line += at.t; w += aw;
+    }
+    if(line !== '' || atoms.length===0) push();
+  }
+  return out;
+}
+function fitBlockMixed(ctx, text, o){
+  const step = o.step || Math.max(1, o.sizeMax*0.015);
+  const hangStrip = (ln) => {
+    const a = Array.from(ln);
+    while(a.length && NO_LINE_START.has(a[a.length-1])) a.pop();
+    return a.join('');
+  };
+  for(const splitOversize of [false, true]){
+    for(let size = o.sizeMax; size >= o.sizeMin; size -= step){
+      const track = size*(o.trackRatio||0);
+      const lines = wrapMixed(ctx, text, size, o.a, o.b, track, o.maxW, splitOversize);
+      const lineH = size*(o.lineRatio||1.16);
+      const h = (lines.length-1)*lineH + size;
+      const orphan = lines.length > 1 && Array.from(lines[lines.length-1]).length <= 1;
+      const over = lines.some(ln => measureMixed(ctx, hangStrip(ln), size, o.a, o.b, track) > o.maxW + 0.5);
+      if(lines.length <= o.maxLines && h <= o.maxH && !orphan && !over) return {size, lines, track, lineH, h, fits:true};
+    }
+  }
+  const size = o.sizeMin, track = size*(o.trackRatio||0);
+  const lines = wrapMixed(ctx, text, size, o.a, o.b, track, o.maxW, true).slice(0, o.maxLines);
+  const lineH = size*(o.lineRatio||1.16);
+  return {size, lines, track, lineH, h:(lines.length-1)*lineH+size, fits:false};
+}
+function drawBlockMixed(ctx, blk, x, yTop, o){
+  ctx.textBaseline = 'alphabetic';
+  blk.lines.forEach((ln, i) => {
+    const by = yTop + i*blk.lineH + blk.size*o.a.fam.base;
+    const w  = measureMixed(ctx, ln, blk.size, o.a, o.b, blk.track);
+    let cx = o.align==='center' ? x-w/2 : o.align==='right' ? x-w : x;
+    ctx.textAlign = 'left'; ctx.fillStyle = o.color;
+    for(const ch of Array.from(ln)){
+      const f = famFor(ch, o.a, o.b); setFont(ctx, f.fam, f.weight, blk.size);
+      ctx.fillText(ch, cx, by); cx += ctx.measureText(ch).width + blk.track;
+    }
+  });
+  return yTop + blk.h;
+}
+
+/* --- キーワード1語だけアクセント色 (SPEC §3 S7 gothic_don) ----------------- */
+function pickKeyword(title){
+  const s = stripBr(title);
+  let m = s.match(/[「『]([^」』]{1,7})[」』]/);       if(m) return m[1];
+  m = s.match(/[ァ-ヶー]{3,8}/);                        if(m) return m[0];
+  m = s.match(/[A-Za-z][A-Za-z0-9]{2,}/);               if(m) return m[0];
+  m = s.match(/[0-9]{1,4}/);                            if(m) return m[0];
+  const a = Array.from(s);
+  return a.slice(0, Math.min(3, a.length)).join('');
+}
+function drawBlockHL(ctx, blk, x, yTop, o){
+  setFont(ctx, o.fam, o.weight, blk.size, o.style);
+  ctx.textBaseline = 'alphabetic';
+  const kwLen = o.hlWord ? o.hlWord.length : 0;
+  blk.lines.forEach((ln, i) => {
+    const by  = yTop + i*blk.lineH + blk.size*o.fam.base;
+    const idx = kwLen ? ln.indexOf(o.hlWord) : -1;
+    const w   = measureTracked(ctx, ln, blk.track);
+    let cx = o.align==='center' ? x-w/2 : o.align==='right' ? x-w : x;
+    ctx.textAlign = 'left';
+    Array.from(ln).forEach((ch, k) => {
+      ctx.fillStyle = (idx>=0 && k>=idx && k<idx+kwLen) ? o.hlColor : o.color;
+      ctx.fillText(ch, cx, by); cx += ctx.measureText(ch).width + blk.track;
+    });
+  });
+  return yTop + blk.h;
+}
+
+/* --- スモールキャップス風 (SPEC §3 S4「欧セリフ・スモールキャップス風」) --- */
+const SMALLCAP_RATIO = 0.78;   // 小文字を大文字化するときの縮小率
+function smallCaps(ctx, text, x, yTop, o){
+  const arr = Array.from(String(text));
+  /* maxW 指定時は入る級まで詰める(叢書名が帯からはみ出すのを防ぐ) */
+  if(o.maxW){
+    let w = measureSmallCaps(ctx, arr, o);
+    if(w > o.maxW) o = Object.assign({}, o, {size: o.size * o.maxW / w});
+  }
+  const widths = arr.map(ch => {
+    const lower = ch !== ch.toUpperCase();
+    setFont(ctx, o.fam, o.weight, o.size*(lower?SMALLCAP_RATIO:1), o.style);
+    return {w: ctx.measureText(ch.toUpperCase()).width, lower};
+  });
+  const track = o.size*(o.trackRatio||0);
+  const total = widths.reduce((s,v)=>s+v.w,0) + track*Math.max(0,arr.length-1);
+  let cx = o.align==='center' ? x-total/2 : o.align==='right' ? x-total : x;
+  const by = yTop + o.size*o.fam.base;
+  ctx.textAlign='left'; ctx.textBaseline='alphabetic'; ctx.fillStyle=o.color;
+  arr.forEach((ch,i) => {
+    setFont(ctx, o.fam, o.weight, o.size*(widths[i].lower?SMALLCAP_RATIO:1), o.style);
+    ctx.fillText(ch.toUpperCase(), cx, by);
+    cx += widths[i].w + track;
+  });
+  return total;
+}
+
+function measureSmallCaps(ctx, arr, o){
+  const track = o.size*(o.trackRatio||0);
+  let w = track*Math.max(0, arr.length-1);
+  for(const ch of arr){
+    const lower = ch !== ch.toUpperCase();
+    setFont(ctx, o.fam, o.weight, o.size*(lower?SMALLCAP_RATIO:1), o.style);
+    w += ctx.measureText(ch.toUpperCase()).width;
+  }
+  return w;
+}
+
+/* --- accent 解決 -----------------------------------------------------------
+   SPEC §2 は「空ならseedから選択」、§3 は各シリーズ「冊ごと巡回」。
+   シリーズ内で配色が一周する§3の意図を採り、シリーズ内通し番号で巡回させる
+   (SPEC §2 への追記文案を §11 に用意) */
+function accOf(g, list){
+  const a = g.book.accent;
+  if(a){
+    if(a[0] === '#') return a;
+    const sd = SERIES[g.book.series];
+    if(sd && sd.palette && sd.palette[a]) return sd.palette[a];
+    const n = parseInt(a, 10);
+    if(!isNaN(n)) return cycle(list, n);
+    warnBook(g.book, `accent "${a}" はシリーズパレットに無い。巡回色を使う`);
+  }
+  return cycle(list, g.sIdx);
+}
+function accPairOf(g, pairs){
+  const p = cycle(pairs, g.sIdx);
+  const a = g.book.accent;
+  return (a && a[0]==='#') ? [a, p[1]] : p;
+}
+
+/* --- 背表紙の共通描画 ------------------------------------------------------ */
+/* 和書の背: 縦組み・太ウェイト必須 (SPEC §6)。1列に入らなければ級を落とし、
+   可読下限まで来たら題を詰めて「…」で止める */
+function spineJa(sp, text, o){
+  const ctx = sp.ctx;
+  const maxH   = o.maxH != null ? o.maxH : sp.H*0.78;
+  const yTop   = o.yTop != null ? o.yTop : sp.H*0.05;
+  const sizeMin= Math.max(LEGIBLE_MIN_PX*M, sp.W*0.46);   // 背の可読下限
+  const common = {fam:o.fam, weight:o.weight, maxH, maxW:sp.W*0.94, maxCols:1,
+                  sizeMax:o.size||sp.W*0.68, sizeMin, trackRatio:o.trackRatio||0};
+  let t = stripBr(text);
+  let lay = vtFit(ctx, t, common);
+  let guard = 0;
+  while(!lay.fits && Array.from(t).length > 4 && guard++ < 60){
+    t = Array.from(t).slice(0, -1).join('');
+    lay = vtFit(ctx, t + '…', common);
+  }
+  vtDraw(ctx, lay, sp.W/2, yTop, {color:o.color, maxH});
+  return lay;
+}
+/* 洋書の背: 90°横倒し(上→下) (SPEC §6) */
+function spineLatin(sp, text, o){
+  const ctx = sp.ctx;
+  const yTop = o.yTop != null ? o.yTop : sp.H*0.06;
+  const maxH = o.maxH != null ? o.maxH : sp.H*0.74;
+  let size = o.size || sp.W*0.60;
+  let t = stripBr(text);
+  const fits = () => { setFont(ctx,o.fam,o.weight,size,o.style);
+                       return measureTracked(ctx,t,size*(o.trackRatio||0)) <= maxH; };
+  while(!fits() && size > Math.max(LEGIBLE_MIN_PX*M, sp.W*0.42)) size -= 1;
+  let guard = 0;
+  while(!fits() && Array.from(t).length > 4 && guard++ < 60){
+    t = Array.from(t).slice(0,-1).join('').replace(/[ .]+$/,'') + '.';
+  }
+  ctx.save(); ctx.translate(sp.W/2, yTop); ctx.rotate(Math.PI/2);
+  setFont(ctx, o.fam, o.weight, size, o.style);
+  ctx.textBaseline = 'middle'; ctx.fillStyle = o.color;
+  fillTracked(ctx, t, 0, 0, size*(o.trackRatio||0), 'left');
+  ctx.restore();
+}
+
+/* --- EN_GEO の幾何コンポジション (SPEC §3 S5) ------------------------------ */
+const GEO_KINDS = ['tri','arcs','iso','contour'];   // seedで選択
+function geoComposition(ctx, x, y, w, h, base, kind, rng){
+  ctx.save(); clipRect(ctx, x, y, w, h);
+  /* 25%縮小でも図形が判別できるよう、明暗の振れ幅は広めに取る */
+  const shades = [darken(base,0.46), darken(base,0.22), base, lighten(base,0.24), lighten(base,0.48)];
+  if(kind === 'tri'){
+    const n = rng.int(4,6), cw = w/n, ch = h/n;
+    for(let i=0;i<n;i++) for(let j=0;j<n;j++){
+      for(let k=0;k<2;k++){
+        ctx.fillStyle = rng.pick(shades);
+        const px0 = x+i*cw, py0 = y+j*ch;
+        ctx.beginPath();
+        if(k===0){ ctx.moveTo(px0,py0); ctx.lineTo(px0+cw,py0); ctx.lineTo(px0,py0+ch); }
+        else     { ctx.moveTo(px0+cw,py0); ctx.lineTo(px0+cw,py0+ch); ctx.lineTo(px0,py0+ch); }
+        ctx.closePath(); ctx.fill();
+      }
+    }
+  } else if(kind === 'arcs'){
+    const cx = x+w, cy = y+h, n = rng.int(7,11), step = Math.hypot(w,h)/n;
+    for(let i=n;i>=1;i--){
+      ctx.fillStyle = shades[i % shades.length];
+      ctx.beginPath(); ctx.moveTo(cx,cy); ctx.arc(cx,cy,step*i,Math.PI,Math.PI*1.5); ctx.closePath(); ctx.fill();
+    }
+  } else if(kind === 'iso'){
+    const step = h/rng.int(9,14);
+    ctx.lineWidth = Math.max(1, w*0.004);
+    for(let k=-h; k<w+h; k+=step){
+      ctx.strokeStyle = lighten(base, 0.28); ctx.globalAlpha = 0.85;
+      ctx.beginPath(); ctx.moveTo(x+k, y+h); ctx.lineTo(x+k+h*0.577, y); ctx.stroke();
+      ctx.strokeStyle = darken(base, 0.24);
+      ctx.beginPath(); ctx.moveTo(x+k, y); ctx.lineTo(x+k+h*0.577, y+h); ctx.stroke();
+    }
+    ctx.globalAlpha = 1;
+  } else {  /* contour */
+    const n = rng.int(10,15), ph = rng.range(0,6.28), fq = rng.range(1.4,2.8);
+    ctx.lineWidth = Math.max(2.5, w*0.013);
+    for(let i=0;i<n;i++){
+      const t = i/(n-1);
+      ctx.strokeStyle = shades[i % shades.length];
+      ctx.beginPath();
+      for(let s=0;s<=48;s++){
+        const u = s/48, px0 = x+u*w;
+        const py0 = y + h*(0.08 + t*0.86) + h*0.07*Math.sin(u*fq*Math.PI*2 + ph + t*3.0);
+        if(s===0) ctx.moveTo(px0,py0); else ctx.lineTo(px0,py0);
+      }
+      ctx.stroke();
+    }
+  }
+  ctx.restore();
+}
+
+/* --- DOJIN_POP の地と記号部品 (SPEC §3 S10) -------------------------------- */
+const POP_BG_KINDS = ['diag','dots','stripe'];
+function popBackground(ctx, g, a, b, kind){
+  ctx.fillStyle = a; ctx.fillRect(0,0,g.W,g.H);
+  if(kind === 'diag'){
+    ctx.fillStyle = b; ctx.beginPath();
+    ctx.moveTo(0, g.H*0.34); ctx.lineTo(g.W, 0); ctx.lineTo(g.W, g.H); ctx.lineTo(0, g.H);
+    ctx.closePath(); ctx.fill();
+  } else if(kind === 'dots'){
+    ctx.fillStyle = b; const step = g.W/9, r = step*0.20;
+    for(let j=0; j*step < g.H+step; j++) for(let i=0; i*step < g.W+step; i++){
+      ctx.beginPath(); ctx.arc(i*step + (j%2?step/2:0), j*step, r, 0, Math.PI*2); ctx.fill();
+    }
+  } else {
+    ctx.fillStyle = b; const step = g.W/7;
+    for(let k=-g.H; k<g.W; k+=step*2){
+      ctx.beginPath(); ctx.moveTo(k,g.H); ctx.lineTo(k+g.H*0.5,0);
+      ctx.lineTo(k+g.H*0.5+step,0); ctx.lineTo(k+step,g.H); ctx.closePath(); ctx.fill();
+    }
+  }
+}
+const POP_ORNAMENTS = ['arrow','sparkle','balloon'];
+function popOrnament(ctx, kind, x, y, s, col){
+  ctx.save(); ctx.fillStyle = col; ctx.strokeStyle = col; ctx.lineWidth = s*0.12; ctx.lineCap='round';
+  if(kind === 'arrow'){
+    ctx.beginPath(); ctx.moveTo(x, y+s*0.5); ctx.lineTo(x+s*0.72, y+s*0.5); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(x+s*0.55,y+s*0.22); ctx.lineTo(x+s,y+s*0.5);
+    ctx.lineTo(x+s*0.55,y+s*0.78); ctx.closePath(); ctx.fill();
+  } else if(kind === 'sparkle'){
+    ctx.beginPath();
+    ctx.moveTo(x+s*0.5,y);           ctx.quadraticCurveTo(x+s*0.55,y+s*0.45, x+s,y+s*0.5);
+    ctx.quadraticCurveTo(x+s*0.55,y+s*0.55, x+s*0.5,y+s);
+    ctx.quadraticCurveTo(x+s*0.45,y+s*0.55, x,y+s*0.5);
+    ctx.quadraticCurveTo(x+s*0.45,y+s*0.45, x+s*0.5,y); ctx.closePath(); ctx.fill();
+  } else {
+    rrect(ctx, x, y, s, s*0.68, s*0.18); ctx.fill();
+    ctx.beginPath(); ctx.moveTo(x+s*0.22,y+s*0.66); ctx.lineTo(x+s*0.20,y+s*0.92);
+    ctx.lineTo(x+s*0.46,y+s*0.66); ctx.closePath(); ctx.fill();
+  }
+  ctx.restore();
+}
+
+/* ==========================================================================
+   11. シリーズ台帳の実装 (SPEC §3 S1〜S12)
+   各シリーズ: cover(g) / spine(sp) / obi(g) を持つ。
+   帯高さ g.obiH はレンダラ呼び出し前に確定済み。帯の描画は harness が最後に行う
+   ========================================================================== */
+const SERIES = {
+
+/* ---- S1 TECH_FIELD — 技術書・図版バー (12冊 / 帯20% / 図版=幾何生成) ----- */
+TECH_FIELD: {
+  name:'技術書・図版バー', kind:'ja', needsImage:false, defaultFx:[],
+  plateKinds:['strings','saddle','cone','crystal','polysphere'],  // 幾何図版 (v2)
+  accents:['#167C80','#8C2F39','#3D4C7C','#6B7436','#B4552E','#2F5D50'],
+  cover(g){
+    const ctx = g.ctx, c = accOf(g, this.accents);
+    const mx = PX(g, 9);                       // 左右マージン
+    ctx.fillStyle = '#FFFFFF'; ctx.fillRect(0,0,g.W,g.H);
+
+    /* 上端から3%下に太バー(高さ6%)+直下に細罫。上端に密着させない=オマージュ規定 */
+    const barY = PY(g,3), barH = PY(g,6);
+    ctx.fillStyle = c; ctx.fillRect(0, barY, g.W, barH);
+    rule(ctx, 0, barY+barH+PY(g,0.9), g.W, barY+barH+PY(g,0.9), c, Math.max(1, PY(g,0.22)));
+    drawLine(ctx, SERIES_LATIN.TECH_FIELD, mx, barY + barH*0.30,
+             {fam:F.GARAMOND, weight:600, size:barH*0.42, color:'#FFFFFF', trackRatio:0.12});
+
+    /* y12〜30% タイトル(明朝・横組み・左揃え)。字間は明朝タイトル+5〜10% */
+    const tBox = {y:PY(g,12), h:PY(g,18)};
+    const blk = fitBlock(ctx, g.book.title, {fam:F.MIN_B1, weight:800, maxW:g.W-mx*2, maxH:tBox.h,
+                                             maxLines:3, sizeMax:PX(g,13), sizeMin:PX(g,6),
+                                             lineRatio:1.30, trackRatio:0.06});
+    drawBlock(ctx, blk, mx, tBox.y, {fam:F.MIN_B1, weight:800, color:INK});
+    if(!blk.fits) warnBook(g.book, 'タイトルが規定枠に収まらない');
+
+    if(g.book.subtitle){
+      drawLine(ctx, g.book.subtitle, mx, PY(g,33),
+               {fam:F.SANS, weight:400, size:PX(g,4.4), color:'#4A4A48', trackRatio:0.02});
+    }
+
+    /* y38%〜 幾何図版(墨線・幅62〜72%、中央)。図版はこの様式の主役なので
+       大きく置き、下に「第N図」の小さなキャプションを添える。
+       帯があるときは社名の位置まで縮めて、隠れる面積を無駄にしない */
+    const baseY = baseYOf(g);
+    const fy  = Math.min(PY(g,92), baseY - PY(g,6.4));   // 細罫の位置
+    const pw  = g.W * g.rng.sub('plate').range(0.62, 0.72);
+    const capY = fy - PY(g,5.4);                          // 「第N図」の位置
+    const py0 = PY(g,38), ph = Math.max(PY(g,20), Math.min(PY(g,52), capY - PY(g,1.8) - py0));
+    const plate = g.plate(Math.round(pw), Math.round(ph), g.fx,
+                          {contain:true, paperCol:'#FFFFFF', accentCol:c});
+    ctx.drawImage(plate, (g.W-pw)/2, py0, pw, ph);
+    drawLine(ctx, `第 ${(g.sIdx||0)+1} 図`, g.W/2, capY,
+             {fam:F.MIN_B1, weight:500, size:PX(g,3.2), color:'#3A3A38',
+              align:'center', trackRatio:0.30});
+
+    /* 下端に社名+細罫 */
+    rule(ctx, mx, fy, g.W-mx, fy, '#B9B9B4', Math.max(1, PY(g,0.14)));
+    logoLine(ctx, g, g.pub, mx, fy + PY(g,1.6), PX(g,3.4), '#3A3A38');
+    paperNoise(ctx, 0, 0, g.W, g.H, NOISE_ALPHA*0.8);   // 白地なのでノイズは弱め
+  },
+  spine(sp){
+    const c = accOf(sp, this.accents);
+    sp.ctx.fillStyle = '#FFFFFF'; sp.ctx.fillRect(0,0,sp.W,sp.H);
+    spineJa(sp, sp.book.title, {fam:F.SANS, weight:900, color:INK, yTop:sp.H*0.05, maxH:sp.H*0.70});
+    sp.ctx.fillStyle = c; sp.ctx.fillRect(sp.W*0.15, sp.H*0.86, sp.W*0.70, sp.H*0.045);
+    paperNoise(sp.ctx, 0,0, sp.W, sp.H, NOISE_ALPHA*0.8);
+  },
+  obi(g){ return {bg:'#FFFFFF', fg:INK, fam1:F.SANS, w1:900, fam2:F.SANS, w2:400}; }
+},
+
+/* ---- S2 TECH_HARD — 技術書・徹底攻略系 (10冊 / 帯30% / 図版不要) ---------- */
+TECH_HARD: {
+  name:'技術書・徹底攻略系', kind:'ja', needsImage:false, defaultFx:[],
+  accents:['#1E2A4A','#1F3D2B','#6B1F2A','#2B2B2E','#143C5C','#4A3221'],
+  cover(g){
+    const ctx = g.ctx, bg = accOf(g, this.accents);
+    const mx = PX(g, 8);
+    ctx.fillStyle = bg; ctx.fillRect(0,0,g.W,g.H);
+
+    /* y10〜44% 白抜き極太ゴシック横組み(最大3行・左揃え・行間詰め)。
+       短題は Dela Gothic One、数字は Archivo Black (SPEC §3 S2) */
+    const short = Array.from(stripBr(g.book.title)).length <= 8;
+    const a = {fam: short ? F.DELA : F.SANS, weight: short ? 400 : 900};
+    const b = {fam: F.ARCH_BLACK, weight: 400};
+    const blk = fitBlockMixed(ctx, g.book.title, {a, b, maxW:g.W-mx*2, maxH:PY(g,34), maxLines:3,
+                                                  sizeMax:PX(g,17), sizeMin:PX(g,7),
+                                                  lineRatio:1.12, trackRatio:-0.01});
+    drawBlockMixed(ctx, blk, mx, PY(g,10), {a, b, color:'#FFFFFF'});
+    if(!blk.fits) warnBook(g.book, 'タイトルが規定枠に収まらない');
+
+    /* editionありの冊は右上に白枠バッジ「第N版」 */
+    if(g.book.edition){
+      const bw = PX(g,22), bh = PY(g,4.6);
+      badgeRect(ctx, g.W-mx-bw, PY(g,3.4), bw, bh, '#FFFFFF', '#FFFFFF', g.book.edition, F.SANS, 700);
+    }
+    rule(ctx, mx, PY(g,50), g.W-mx, PY(g,50), 'rgba(255,255,255,0.75)', Math.max(1,PY(g,0.2)));
+    if(g.book.subtitle){
+      const s = fitBlock(ctx, g.book.subtitle, {fam:F.SANS, weight:400, maxW:g.W-mx*2, maxH:PY(g,9),
+                                                maxLines:2, sizeMax:PX(g,5.0), sizeMin:PX(g,3.2), lineRatio:1.4});
+      drawBlock(ctx, s, mx, PY(g,54), {fam:F.SANS, weight:400, color:'rgba(255,255,255,0.92)'});
+    }
+    /* 下端に社ロゴ(白抜き)+対象読者行。帯があればその上に載せる */
+    const fy = baseYOf(g) - PY(g,7.5);
+    logoLine(ctx, g, g.pub, mx, fy, PX(g,3.6), '#FFFFFF');
+    drawLine(ctx, g.rng.sub('reader').pick(READER_TAGS), g.W-mx, fy+PY(g,0.4),
+             {fam:F.SANS, weight:400, size:PX(g,3.1), color:'rgba(255,255,255,0.72)', align:'right', trackRatio:0.06});
+    paperNoise(ctx, 0,0, g.W, g.H, NOISE_ALPHA_BETA);   // ベタ面はやや強め
+  },
+  spine(sp){
+    const bg = accOf(sp, this.accents);
+    sp.ctx.fillStyle = bg; sp.ctx.fillRect(0,0,sp.W,sp.H);
+    spineJa(sp, sp.book.title, {fam:F.SANS, weight:900, color:'#FFFFFF', yTop:sp.H*0.05, maxH:sp.H*0.74});
+    logoMark(sp.ctx, sp.pub.mark, sp.W*0.28, sp.H*0.93, sp.W*0.44, '#FFFFFF', (sp.pub.en||'T')[0]);
+    paperNoise(sp.ctx, 0,0, sp.W, sp.H, NOISE_ALPHA_BETA);
+  },
+  /* 帯: 白 or 黄#F2C500地に墨文字。煽り系 */
+  obi(g){
+    const yellow = g.rng.sub('obic').chance(0.5);
+    return {bg: yellow ? '#F2C500' : '#FFFFFF', fg:INK, fam1:F.SANS, w1:900, fam2:F.SANS, w2:400};
+  }
+},
+
+/* ---- S3 TECH_NYUMON — 技術書・入門シリーズ (8冊 / 帯25% / 図版不要) ------- */
+TECH_NYUMON: {
+  name:'技術書・入門シリーズ', kind:'ja', needsImage:false, defaultFx:[],
+  pairs:[['#2B6CB0','#FF8A3D'],['#39A0A6','#F2B705'],['#E4572E','#17BEBB'],['#6A4C93','#8AC926']],
+  cover(g){
+    const ctx = g.ctx, [c1,c2] = accPairOf(g, this.pairs);
+    const mx = PX(g,8);
+    ctx.fillStyle = '#FBF8F1'; ctx.fillRect(0,0,g.W,g.H);
+
+    /* 背景に大きな単純図形2個(円+角丸、シリーズ色の淡色、透過25%) */
+    ctx.save(); ctx.globalAlpha = 0.25;
+    ctx.fillStyle = lighten(c1,0.45);
+    ctx.beginPath(); ctx.arc(g.W*0.82, g.H*0.30, g.W*0.34, 0, Math.PI*2); ctx.fill();
+    ctx.fillStyle = lighten(c2,0.40);
+    rrect(ctx, -g.W*0.12, g.H*0.56, g.W*0.62, g.H*0.30, g.W*0.08); ctx.fill();
+    ctx.restore();
+
+    /* 左上に角丸タグ(シリーズ色・白抜きのレーベル句) */
+    const tagH = PY(g,5.4);
+    ctx.fillStyle = c1; rrect(ctx, mx, PY(g,5), PX(g,44), tagH, tagH*0.28); ctx.fill();
+    drawLine(ctx, LABEL_PHRASES.TECH_NYUMON, mx + PX(g,22), PY(g,5) + tagH*0.24,
+             {fam:F.MARU, weight:900, size:tagH*0.52, color:'#FFFFFF', align:'center', trackRatio:0.03});
+
+    /* 左端から差し込むリボン。入門書の店頭表示らしさを出す */
+    if(g.rng.sub('rib').chance(0.35)){
+      badgeRibbon(ctx, 0, PY(g,13.5), PX(g,26), PY(g,4.4), c2, '#FFFFFF', '新刊');
+    }
+
+    /* y30〜52% タイトル(丸ゴ・横組み中央) */
+    const blk = fitBlock(ctx, g.book.title, {fam:F.ROUNDED, weight:800, maxW:g.W-mx*2, maxH:PY(g,22),
+                                             maxLines:3, sizeMax:PX(g,14), sizeMin:PX(g,6),
+                                             lineRatio:1.26, trackRatio:0.01});
+    drawBlock(ctx, blk, g.W/2, PY(g,30) + (PY(g,22)-blk.h)/2,
+              {fam:F.ROUNDED, weight:800, color:darken(c1,0.30), align:'center'});
+    if(!blk.fits) warnBook(g.book, 'タイトルが規定枠に収まらない');
+
+    /* 下部にピル型バッジ「第N版」+著者。「Ver.N対応」は何のバージョンか
+       不定になるため版表記に統一。帯があればその上に積む */
+    const baseY = baseYOf(g);
+    const verTxt = g.book.edition || g.rng.sub('ver').pick(['第2版','第3版','改訂版','新装版']);
+    const ph = PY(g,4.8);
+    badgePill(ctx, mx, baseY - PY(g,19), ph, c2, '#FFFFFF', verTxt, F.MARU);
+    if(g.book.author){
+      drawLine(ctx, g.book.author, mx, baseY - PY(g,11.5),
+               {fam:F.MARU, weight:500, size:PX(g,3.8), color:'#5B5B57'});
+    }
+    logoLine(ctx, g, g.pub, mx, baseY - PY(g,6), PX(g,3.2), '#6E6E68');
+    paperNoise(ctx, 0,0, g.W, g.H, NOISE_ALPHA);
+  },
+  spine(sp){
+    const [c1] = accPairOf(sp, this.pairs);
+    sp.ctx.fillStyle = '#FBF8F1'; sp.ctx.fillRect(0,0,sp.W,sp.H);
+    sp.ctx.fillStyle = c1; sp.ctx.fillRect(0,0,sp.W, sp.H*0.18);   // 上端18%にタグ色帯
+    spineJa(sp, sp.book.title, {fam:F.MARU, weight:900, color:darken(c1,0.30),
+                                yTop:sp.H*0.22, maxH:sp.H*0.62});
+    paperNoise(sp.ctx, 0,0, sp.W, sp.H, NOISE_ALPHA);
+  },
+  obi(g){ const [,c2] = accPairOf(g, this.pairs);
+          return {bg:'#FFFFFF', fg:darken(c2,0.35), fam1:F.ROUNDED, w1:800, fam2:F.MARU, w2:500}; }
+},
+
+/* ---- S4 EN_YELLOW — 洋書・黄色い学術叢書 (5冊 / 帯0% / 図版不要) ---------- */
+EN_YELLOW: {
+  name:'洋書・黄色い学術叢書', kind:'en', needsImage:false, defaultFx:[],
+  /* 本家よりわずかに濁した黄。冊ごとの微差は付けない(叢書は同一地色が正) */
+  accents:['#F2C500'],
+  cover(g){
+    const ctx = g.ctx, mx = PX(g,10);
+    const bg = mixCol(accOf(g,this.accents), '#8C8360', 0.06);
+    ctx.fillStyle = bg; ctx.fillRect(0,0,g.W,g.H);
+
+    /* 上端に黒細罫2本 */
+    const lw = Math.max(1, PY(g,0.30));
+    rule(ctx, 0, PY(g,3.2), g.W, PY(g,3.2), INK, lw);
+    rule(ctx, 0, PY(g,4.4), g.W, PY(g,4.4), INK, lw);
+
+    /* y8〜22% 白帯: 叢書名(スモールキャップス風)+通し番号 */
+    const bY = PY(g,8), bH = PY(g,14);
+    ctx.fillStyle = '#FBFAF6'; ctx.fillRect(0, bY, g.W, bH);
+    smallCaps(ctx, SERIES_LATIN.EN_YELLOW, g.W/2, bY + bH*0.22,
+              {fam:F.GARAMOND, weight:600, size:bH*0.30, color:INK, align:'center',
+               trackRatio:0.14, maxW:g.W - mx*1.2});
+    drawLine(ctx, String(g.rng.sub('vol').int(3,148)), g.W/2, bY + bH*0.62,
+             {fam:F.INTER, weight:400, size:bH*0.24, color:'#6B6B66', align:'center', trackRatio:0.20});
+
+    /* y34〜58% タイトル(欧セリフ2〜3行・中央) */
+    const blk = fitBlock(ctx, g.book.title, {fam:F.GARAMOND, weight:600, maxW:g.W-mx*2, maxH:PY(g,24),
+                                             maxLines:3, sizeMax:PX(g,12), sizeMin:PX(g,5.5),
+                                             lineRatio:1.24, trackRatio:0.02});
+    drawBlock(ctx, blk, g.W/2, PY(g,34) + (PY(g,24)-blk.h)/2,
+              {fam:F.GARAMOND, weight:600, color:INK, align:'center'});
+    if(!blk.fits) warnBook(g.book, 'タイトルが規定枠に収まらない');
+
+    if(g.book.author){
+      drawLine(ctx, g.book.author, g.W/2, PY(g,64),
+               {fam:F.GARAMOND, weight:400, style:'italic', size:PX(g,5.2), color:'#33322E', align:'center'});
+    }
+    /* 下端に出版都市行(極小) */
+    drawLine(ctx, 'LONDON · NEW YORK · TOKYO', g.W/2, g.H - PY(g,6),
+             {fam:F.INTER, weight:400, size:PX(g,2.4), color:'#4A4944', align:'center', trackRatio:0.22});
+    paperNoise(ctx, 0,0, g.W, g.H, NOISE_ALPHA_BETA);
+  },
+  spine(sp){
+    const bg = mixCol(accOf(sp,this.accents), '#8C8360', 0.06);
+    sp.ctx.fillStyle = bg; sp.ctx.fillRect(0,0,sp.W,sp.H);
+    spineLatin(sp, sp.book.title, {fam:F.GARAMOND, weight:600, color:INK,
+                                   size:sp.W*0.58, trackRatio:0.04, yTop:sp.H*0.07, maxH:sp.H*0.76});
+    paperNoise(sp.ctx, 0,0, sp.W, sp.H, NOISE_ALPHA_BETA);
+  },
+  obi(g){ return {bg:'#FFFFFF', fg:INK, fam1:F.NOTO_SERIF, w1:700, fam2:F.NOTO_SERIF, w2:400}; }
+},
+
+/* ---- S5 EN_GEO — 洋書・幾何テック (5冊 / 帯0% / 図版=手続き生成) ---------- */
+EN_GEO: {
+  name:'洋書・幾何テック', kind:'en', needsImage:false, defaultFx:[],
+  accents:['#0E7C7B','#5B3E96','#E86A33','#34495E','#8D3B72'],
+  cover(g){
+    const ctx = g.ctx, base = accOf(g, this.accents), mx = PX(g,9);
+    ctx.fillStyle = base; ctx.fillRect(0,0,g.W,g.H);
+
+    /* 右下60%領域に同系色の明暗で幾何コンポジション */
+    const kind = g.rng.sub('geo').pick(GEO_KINDS);
+    geoComposition(ctx, g.W*0.40, g.H*0.40, g.W*0.60, g.H*0.60, base, kind, g.rng.sub('geo2'));
+
+    /* y8〜30% タイトル(欧サンセリフBold・左揃え・行間詰め) */
+    const blk = fitBlock(ctx, g.book.title, {fam:F.SPACE, weight:700, maxW:g.W-mx*2, maxH:PY(g,22),
+                                             maxLines:3, sizeMax:PX(g,13), sizeMin:PX(g,6),
+                                             lineRatio:1.06, trackRatio:-0.005});
+    const yEnd = drawBlock(ctx, blk, mx, PY(g,8), {fam:F.SPACE, weight:700, color:'#FFFFFF'});
+    if(!blk.fits) warnBook(g.book, 'タイトルが規定枠に収まらない');
+    if(g.book.subtitle){
+      drawLine(ctx, g.book.subtitle, mx, yEnd + PY(g,2.4),
+               {fam:F.ARCHIVO, weight:400, size:PX(g,4.0), color:'rgba(255,255,255,0.86)', trackRatio:0.02});
+    }
+    /* 下端左に出版社ワードマーク(欧文小・字間広) */
+    drawLine(ctx, g.pub.en, mx, g.H - PY(g,6.2),
+             {fam:F.ARCHIVO, weight:700, size:PX(g,2.8), color:'rgba(255,255,255,0.9)', trackRatio:0.26});
+    paperNoise(ctx, 0,0, g.W, g.H, NOISE_ALPHA_BETA);
+  },
+  spine(sp){
+    const base = accOf(sp, this.accents);
+    sp.ctx.fillStyle = base; sp.ctx.fillRect(0,0,sp.W,sp.H);
+    spineLatin(sp, sp.book.title, {fam:F.SPACE, weight:700, color:'#FFFFFF',
+                                   size:sp.W*0.58, trackRatio:0.02, yTop:sp.H*0.07, maxH:sp.H*0.76});
+    paperNoise(sp.ctx, 0,0, sp.W, sp.H, NOISE_ALPHA_BETA);
+  },
+  obi(g){ return {bg:'#FFFFFF', fg:INK, fam1:F.SANS, w1:900, fam2:F.SANS, w2:400}; }
+},
+
+/* ---- S6 EN_CLASSIC — 洋書・クラシック文芸 (5冊 / 帯0% / framedのみ図版) --- */
+EN_CLASSIC: {
+  name:'洋書・クラシック文芸', kind:'en', needsImage:false, defaultFx:[],
+  plateKinds:['medallion','pattern','corners'],                  // 型押し装飾 (v2)
+  variants:['framed','bands'],
+  bandCols:['#7C2E3B','#2E4A6B','#3D5B3A','#6B4A2E','#4A3355'],
+  cover(g){
+    const ctx = g.ctx, cream = '#F4EFE3';
+    const v = g.book.variant || 'framed';
+    ctx.fillStyle = cream; ctx.fillRect(0,0,g.W,g.H);
+
+    if(v === 'bands'){
+      /* 上下に色帯(高さ各18%・冊ごと色)。図版なし */
+      const c = accOf(g, this.bandCols), bh = PY(g,18);
+      ctx.fillStyle = c; ctx.fillRect(0,0,g.W,bh); ctx.fillRect(0,g.H-bh,g.W,bh);
+      const blk = fitBlock(ctx, g.book.title.toUpperCase(), {fam:F.PLAYFAIR, weight:700, maxW:PX(g,80),
+                          maxH:PY(g,26), maxLines:3, sizeMax:PX(g,12), sizeMin:PX(g,5),
+                          lineRatio:1.22, trackRatio:0.12});
+      drawBlock(ctx, blk, g.W/2, PY(g,34), {fam:F.PLAYFAIR, weight:700, color:darken(c,0.25), align:'center'});
+      if(!blk.fits) warnBook(g.book, 'タイトルが規定枠に収まらない');
+      if(g.book.author){
+        drawLine(ctx, g.book.author, g.W/2, PY(g,66),
+                 {fam:F.CORMORANT, weight:400, style:'italic', size:PX(g,5.4), color:'#4A443B', align:'center'});
+      }
+      drawLine(ctx, g.pub.en, g.W/2, g.H - PY(g,25),
+               {fam:F.CORMORANT, weight:500, size:PX(g,2.6), color:'#6B6559', align:'center', trackRatio:0.20});
+    } else {
+      /* framed: y26〜72%に型押し風の装飾図を二重細枠で額装 (v2) */
+      const fx0 = PX(g,14), fw = g.W - fx0*2, fy0 = PY(g,26), fh = PY(g,46);
+      const plate = g.plate(Math.round(fw), Math.round(fh), g.fx,
+                            {contain:false, inkCol:'#5C4B37', paperCol:cream});
+      ctx.drawImage(plate, fx0, fy0, fw, fh);
+      frame2(ctx, fx0, fy0, fw, fh, '#4A4034', Math.max(1.5,PX(g,0.45)), Math.max(1,PX(g,0.22)), PX(g,1.6));
+
+      const blk = fitBlock(ctx, g.book.title.toUpperCase(), {fam:F.PLAYFAIR, weight:700, maxW:PX(g,80),
+                          maxH:PY(g,15), maxLines:2, sizeMax:PX(g,11), sizeMin:PX(g,5),
+                          lineRatio:1.20, trackRatio:0.12});
+      drawBlock(ctx, blk, g.W/2, PY(g,9), {fam:F.PLAYFAIR, weight:700, color:'#2E2820', align:'center'});
+      if(!blk.fits) warnBook(g.book, 'タイトルが規定枠に収まらない');
+      if(g.book.author){
+        drawLine(ctx, g.book.author, g.W/2, PY(g,76),
+                 {fam:F.CORMORANT, weight:400, style:'italic', size:PX(g,5.4), color:'#4A443B', align:'center'});
+      }
+      /* 最下部に小さなインプリント図形+社名 */
+      const s = PX(g,4.4);
+      logoMark(ctx, g.pub.mark, g.W/2 - s/2, g.H - PY(g,13), s, '#5A5245', 'N');
+      drawLine(ctx, g.pub.en, g.W/2, g.H - PY(g,6.5),
+               {fam:F.CORMORANT, weight:500, size:PX(g,2.6), color:'#6B6559', align:'center', trackRatio:0.20});
+    }
+    paperNoise(ctx, 0,0, g.W, g.H, NOISE_ALPHA);
+  },
+  spine(sp){
+    sp.ctx.fillStyle = '#F4EFE3'; sp.ctx.fillRect(0,0,sp.W,sp.H);
+    if((sp.book.variant||'framed') === 'bands'){
+      const c = accOf(sp, this.bandCols), bh = sp.H*0.18;
+      sp.ctx.fillStyle = c; sp.ctx.fillRect(0,0,sp.W,bh); sp.ctx.fillRect(0,sp.H-bh,sp.W,bh);
+    }
+    spineLatin(sp, sp.book.title.toUpperCase(), {fam:F.PLAYFAIR, weight:700, color:'#2E2820',
+                                                 size:sp.W*0.54, trackRatio:0.06, yTop:sp.H*0.22, maxH:sp.H*0.56});
+    paperNoise(sp.ctx, 0,0, sp.W, sp.H, NOISE_ALPHA);
+  },
+  obi(g){ return {bg:'#FFFFFF', fg:INK, fam1:F.MIN_B1, w1:800, fam2:F.NOTO_SERIF, w2:400,track1:0.04}; }
+},
+
+/* ---- S7 BIZ_DON — ビジネス書・文字ドン (12冊 / 帯70% / 図版不要) --------- */
+BIZ_DON: {
+  name:'ビジネス書・文字ドン', kind:'ja', needsImage:false, defaultFx:[],
+  variants:['gothic_don','mincho_hamidashi'],
+  accents:['#D7263D','#1B4FBF','#F26419','#2E933C'],
+  cover(g){
+    const ctx = g.ctx, c = accOf(g, this.accents);
+    const v = g.book.variant || 'gothic_don';
+    const mx = PX(g,8);
+    ctx.fillStyle = '#FFFFFF'; ctx.fillRect(0,0,g.W,g.H);
+
+    /* 帯が有効なら下26%を避ける (SPEC §4) */
+    const keepY = g.obiH ? g.H - Math.max(g.obiH, PY(g,OBI_TITLE_KEEP)) : g.H;
+
+    if(v === 'mincho_hamidashi'){
+      /* 背景に透かし文字。抽選制だと外れた冊だけ素っ気なくなり
+         同variant内で個体差が出すぎるため、全冊に置く */
+      watermark(ctx, g, g.book.title, '#000000', 0.11, g.rng.sub('wm2'));
+
+      /* 特大明朝タイトルを縦組みで右端に裁ち落とし */
+      const maxH = keepY - PY(g,8);
+      /* 「特大明朝を右端に1本」が本来の形。1列で入らない長題のときだけ2列に落とす */
+      const vo = {fam:F.MIN_B1, weight:800, maxH, maxW:PX(g,70), trackRatio:0.06};
+      let lay = vtFit(ctx, g.book.title, Object.assign({maxCols:1, sizeMax:PX(g,21), sizeMin:PX(g,11)}, vo));
+      if(!lay.fits) lay = vtFit(ctx, g.book.title,
+                                Object.assign({maxCols:2, sizeMax:PX(g,15), sizeMin:PX(g,8)}, vo));
+      /* はみ出し量=字幅の10〜25% (SPEC §4 HAMIDASHI)。表紙矩形clipで正しく切れる */
+      const over = lay.size * g.rng.sub('hami').range(HAMIDASHI_MIN, HAMIDASHI_MAX);
+      vtDraw(ctx, lay, g.W - lay.size/2 + over, PY(g,7), {color:INK, maxH});
+      if(!lay.fits) warnBook(g.book, 'タイトルが規定枠に収まらない');
+
+      /* 白ボックスに縦書きサブ。鉤括弧つき引用句にするかは seed で決める */
+      if(g.book.subtitle){
+        const ss = PX(g,4.6);
+        const sh = Math.min(PY(g,34), keepY - PY(g,14));
+        const xr = g.W - lay.blockW - PX(g,12) - ss/2;
+        kakkoQuote(ctx, g, g.book.subtitle, xr, PY(g,12), ss, '#333330',
+                   {maxH:sh, boxCol:'#FFFFFF', fam:F.MIN_B1, weight:500, trackRatio:0.05});
+      }
+      if(g.book.author){
+        drawLine(ctx, g.book.author, mx, keepY - PY(g,7),
+                 {fam:F.MIN_B1, weight:500, size:PX(g,4.2), color:'#3A3A38'});
+      }
+    } else {
+      /* gothic_don: y14〜52%に極太ゴシック横組み(2〜4行)。キーワード1語のみアクセント色 */
+      const alignC = g.rng.sub('al').chance(0.5);
+      const kw = pickKeyword(g.book.title);
+      const blk = fitBlock(ctx, g.book.title, {fam:F.SANS, weight:900, maxW:g.W-mx*2,
+                          maxH:Math.min(PY(g,38), keepY-PY(g,14)), maxLines:4,
+                          sizeMax:PX(g,19), sizeMin:PX(g,7), lineRatio:1.10, trackRatio:-0.01});
+      drawBlockHL(ctx, blk, alignC ? g.W/2 : mx, PY(g,14),
+                  {fam:F.SANS, weight:900, color:INK, hlWord:kw, hlColor:c,
+                   align: alignC ? 'center' : 'left'});
+      if(!blk.fits) warnBook(g.book, 'タイトルが規定枠に収まらない');
+
+      if(g.book.subtitle){
+        const s = fitBlock(ctx, g.book.subtitle, {fam:F.SANS, weight:400, maxW:g.W-mx*2, maxH:PY(g,8),
+                                                  maxLines:2, sizeMax:PX(g,4.6), sizeMin:PX(g,3.0), lineRatio:1.4});
+        drawBlock(ctx, s, alignC ? g.W/2 : mx, PY(g,55),
+                  {fam:F.SANS, weight:400, color:'#4A4A48', align: alignC?'center':'left'});
+      }
+      if(g.book.author){
+        drawLine(ctx, g.book.author, alignC ? g.W/2 : mx, keepY - PY(g,7),
+                 {fam:F.SANS, weight:900, size:PX(g,4.4), color:INK, align: alignC?'center':'left'});
+      }
+    }
+    logoLine(ctx, g, g.pub, mx, PY(g,3.5), PX(g,3.2), c);
+    paperNoise(ctx, 0,0, g.W, g.H, NOISE_ALPHA*0.9);
+  },
+  spine(sp){
+    const c = accOf(sp, this.accents);
+    sp.ctx.fillStyle = '#FFFFFF'; sp.ctx.fillRect(0,0,sp.W,sp.H);
+    spineJa(sp, sp.book.title, {fam:F.SANS, weight:900, color:INK, yTop:sp.H*0.05, maxH:sp.H*0.70});
+    /* 社名はアクセント色 (SPEC §3 S7) */
+    spineJa(sp, sp.pub.ja, {fam:F.SANS, weight:900, color:c, yTop:sp.H*0.80, maxH:sp.H*0.17,
+                            size:sp.W*0.44});
+    paperNoise(sp.ctx, 0,0, sp.W, sp.H, NOISE_ALPHA*0.9);
+  },
+  /* 帯: アクセント色地に白抜き大1行+小1行、右端に定価。煽り最大枠 */
+  obi(g){ const c = accOf(g, this.accents);
+          return {bg:c, fg:'#FFFFFF', priceFg:'rgba(255,255,255,0.9)',
+                  fam1:F.SANS, w1:900, fam2:F.SANS, w2:400,
+                  slash2: g.rng.sub('slash').chance(0.45)}; }
+},
+
+/* ---- S8 BIZ_FOIL — ビジネス書・濃色箔 (8冊 / 帯40% / 図版不要) ----------- */
+BIZ_FOIL: {
+  name:'ビジネス書・濃色箔', kind:'ja', needsImage:false, defaultFx:[],
+  accents:['#14213D','#101010','#16302B','#3A2A3F'],
+  cover(g){
+    const ctx = g.ctx, bg = accOf(g, this.accents);
+    ctx.fillStyle = bg; ctx.fillRect(0,0,g.W,g.H);
+
+    /* 中央に金箔風二重細枠(表紙の66×80%) */
+    const fw = PX(g,66), fh = PY(g,80), fx0 = (g.W-fw)/2, fy0 = (g.H-fh)/2;
+    ctx.save();
+    ctx.strokeStyle = foilGradient(ctx, fx0, fy0, fw, fh, 28);
+    ctx.lineWidth = Math.max(1.5, PX(g,0.5)); ctx.strokeRect(fx0, fy0, fw, fh);
+    const ins = PX(g,1.5);
+    ctx.lineWidth = Math.max(1, PX(g,0.22));
+    ctx.strokeRect(fx0+ins, fy0+ins, fw-ins*2, fh-ins*2);
+    ctx.restore();
+    /* 四隅コーナー飾り */
+    const cs = PX(g,3.2);
+    ctx.save(); ctx.strokeStyle = foilGradient(ctx, fx0, fy0, fw, fh, 28);
+    ctx.lineWidth = Math.max(1, PX(g,0.3));
+    for(const [sx,sy] of [[1,1],[-1,1],[1,-1],[-1,-1]]){
+      const px0 = sx>0 ? fx0+ins*1.8 : fx0+fw-ins*1.8, py0 = sy>0 ? fy0+ins*1.8 : fy0+fh-ins*1.8;
+      ctx.beginPath(); ctx.moveTo(px0, py0+sy*cs); ctx.lineTo(px0, py0); ctx.lineTo(px0+sx*cs, py0); ctx.stroke();
+    }
+    ctx.restore();
+
+    /* 枠内y30%にタイトル(明朝・金)。箔=グラデ+粒状+上辺ハイライト */
+    ctx.save();
+    ctx.fillStyle = foilGradient(ctx, fx0, PY(g,24), fw, PY(g,24), 18);
+    const blk = fitBlock(ctx, g.book.title, {fam:F.ZEN_OLD, weight:700, maxW:fw-PX(g,8), maxH:PY(g,24),
+                                             maxLines:3, sizeMax:PX(g,12), sizeMin:PX(g,5.5),
+                                             lineRatio:1.34, trackRatio:0.08});
+    setFont(ctx, F.ZEN_OLD, 700, blk.size, 'normal'); ctx.textBaseline='alphabetic';
+    blk.lines.forEach((ln,i) => fillTracked(ctx, ln, g.W/2,
+        PY(g,30) + i*blk.lineH + blk.size*F.ZEN_OLD.base, blk.track, 'center'));
+    ctx.restore();
+    foilGrain(ctx, fx0, PY(g,28), fw, blk.h + PY(g,4));
+    if(!blk.fits) warnBook(g.book, 'タイトルが規定枠に収まらない');
+
+    /* y58%に細飾り罫、下にauthor(金・小) */
+    const ry = PY(g,58), rw = fw*0.34;
+    ctx.save(); ctx.strokeStyle = foilGradient(ctx, g.W/2-rw/2, ry, rw, 1, 0);
+    ctx.lineWidth = Math.max(1, PY(g,0.18));
+    ctx.beginPath(); ctx.moveTo(g.W/2-rw/2, ry); ctx.lineTo(g.W/2+rw/2, ry); ctx.stroke();
+    ctx.beginPath(); ctx.arc(g.W/2, ry, PX(g,0.7), 0, Math.PI*2); ctx.fillStyle=FOIL_STOPS[2]; ctx.fill();
+    ctx.restore();
+    if(g.book.author){
+      ctx.save(); ctx.fillStyle = foilGradient(ctx, fx0, PY(g,62), fw, PY(g,6), 12);
+      setFont(ctx, F.NOTO_SERIF, 400, PX(g,4.4), 'normal'); ctx.textBaseline='alphabetic';
+      fillTracked(ctx, g.book.author, g.W/2, PY(g,63)+PX(g,4.4)*F.NOTO_SERIF.base, PX(g,0.3), 'center');
+      ctx.restore();
+    }
+    ctx.save(); ctx.fillStyle = 'rgba(255,255,255,0.55)';
+    ctx.fillRect(fx0, fy0, fw, Math.max(1, M*0.4));   // 枠上辺の1pxハイライト
+    ctx.restore();
+    logoLine(ctx, g, g.pub, g.W/2, baseYOf(g) - PY(g,6.5), PX(g,3.0), '#C9B27A', 'center');
+    paperNoise(ctx, 0,0, g.W, g.H, NOISE_ALPHA_BETA);
+  },
+  spine(sp){
+    const bg = accOf(sp, this.accents);
+    sp.ctx.fillStyle = bg; sp.ctx.fillRect(0,0,sp.W,sp.H);
+    sp.ctx.save();
+    sp.ctx.fillStyle = foilGradient(sp.ctx, 0, sp.H*0.05, sp.W, sp.H*0.7, 70);
+    spineJa(sp, sp.book.title, {fam:F.ZEN_OLD, weight:700, color:sp.ctx.fillStyle,
+                                yTop:sp.H*0.05, maxH:sp.H*0.74});
+    sp.ctx.restore();
+    paperNoise(sp.ctx, 0,0, sp.W, sp.H, NOISE_ALPHA_BETA);
+  },
+  /* 帯: 生成りに墨文字。静かな一行推薦 */
+  obi(g){ return {bg:'#F4EFE3', fg:'#2A2620', fam1:F.NOTO_SERIF, w1:700, fam2:F.NOTO_SERIF, w2:400,
+                  track1:0.04}; }
+},
+
+/* ---- S9 DOJIN_BETA — 技術同人誌・ベタ白抜き (12冊 / 帯0% / 図版不要) ----- */
+DOJIN_BETA: {
+  name:'技術同人誌・ベタ白抜き', kind:'ja', needsImage:false, defaultFx:[],
+  accents:['#E63946','#2A9D8F','#457B9D','#F4A261','#7B2CBF','#0FA3B1'],
+  cover(g){
+    const ctx = g.ctx, bg = accOf(g, this.accents), mx = PX(g,9);
+    ctx.fillStyle = bg; ctx.fillRect(0,0,g.W,g.H);
+
+    /* 書体はseedで約1/6の確率でレトロ(DotGothic16)回 */
+    const r = g.rng.sub('face');
+    const face = r.chance(1/6) ? {fam:F.DOT, weight:400} :
+                 (Array.from(stripBr(g.book.title)).length <= 9 ? {fam:F.DELA, weight:400}
+                                                       : {fam:F.SANS, weight:900});
+    /* y18〜48% タイトル白抜き極太(字間−2%でロゴ的に、2行まで) */
+    const blk = fitBlock(ctx, g.book.title, {fam:face.fam, weight:face.weight, maxW:g.W-mx*2,
+                        maxH:PY(g,30), maxLines:2, sizeMax:PX(g,20), sizeMin:PX(g,7),
+                        lineRatio:1.14, trackRatio:-0.02});
+    drawBlock(ctx, blk, mx, PY(g,18), {fam:face.fam, weight:face.weight, color:'#FFFFFF'});
+    if(!blk.fits) warnBook(g.book, 'タイトルが規定枠に収まらない');
+
+    /* 右上に円形バッジ(白)。edition または版の語彙(「N.x対応」は廃止) */
+    const badge = g.book.edition || g.rng.sub('bd').pick(['第2版','改訂版','増補版','総集編','再録']);
+    const br = PX(g,10);
+    badgeCircle(ctx, g.W - mx - br, PY(g,4) + br, br, '#FFFFFF', bg, badge, F.SANS);
+
+    if(g.book.subtitle){
+      const s = fitBlock(ctx, g.book.subtitle, {fam:F.SANS, weight:400, maxW:g.W-mx*2, maxH:PY(g,10),
+                                                maxLines:2, sizeMax:PX(g,4.6), sizeMin:PX(g,3.0), lineRatio:1.4});
+      drawBlock(ctx, s, mx, PY(g,52), {fam:F.SANS, weight:400, color:'rgba(255,255,255,0.92)'});
+    }
+    /* 左下にイベント表記 / 下端にサークル名+頒布価格 */
+    drawLine(ctx, g.rng.sub('ev').pick(EVENT_NAMES), mx, g.H - PY(g,17),
+             {fam:F.SANS, weight:400, size:PX(g,3.0), color:'rgba(255,255,255,0.78)'});
+    const circle = g.book.publisher || g.rng.sub('cir').pick(CIRCLE_NAMES);
+    drawLine(ctx, circle, mx, g.H - PY(g,9),
+             {fam:F.SANS, weight:900, size:PX(g,4.2), color:'#FFFFFF'});
+    drawLine(ctx, '¥' + g.rng.sub('pr').pick([800,1000,1200,1500]).toLocaleString('en-US'),
+             g.W - mx, g.H - PY(g,9),
+             {fam:F.SANS, weight:900, size:PX(g,4.2), color:'#FFFFFF', align:'right'});
+    paperNoise(ctx, 0,0, g.W, g.H, NOISE_ALPHA_BETA);
+  },
+  spine(sp){
+    const bg = accOf(sp, this.accents);
+    sp.ctx.fillStyle = bg; sp.ctx.fillRect(0,0,sp.W,sp.H);
+    spineJa(sp, sp.book.title, {fam:F.SANS, weight:900, color:'#FFFFFF', yTop:sp.H*0.05, maxH:sp.H*0.80});
+    paperNoise(sp.ctx, 0,0, sp.W, sp.H, NOISE_ALPHA_BETA);
+  },
+  obi(g){ const bg = accOf(g, this.accents);
+          return {bg:'#FFFFFF', fg:darken(bg,0.2), fam1:F.SANS, w1:900, fam2:F.SANS, w2:400}; }
+},
+
+/* ---- S10 DOJIN_POP — 技術同人誌・ポップ幾何 (8冊 / 帯0% / 図版不要) ------ */
+DOJIN_POP: {
+  name:'技術同人誌・ポップ幾何', kind:'ja', needsImage:false, defaultFx:[],
+  pairs:[['#FF6B6B','#4ECDC4'],['#FFD93D','#6A67CE'],['#95E1D3','#F38181'],['#A8DF8E','#FF8787']],
+  cover(g){
+    const ctx = g.ctx, [c1,c2] = accPairOf(g, this.pairs), mx = PX(g,7);
+    popBackground(ctx, g, c1, c2, g.rng.sub('bg').pick(POP_BG_KINDS));
+
+    /* 中央に白座布団(角丸)+タイトル(丸ゴ太) */
+    const bw = g.W - mx*2, by = PY(g,24), bh = PY(g,40);
+    ctx.save(); ctx.fillStyle = 'rgba(0,0,0,0.10)';
+    rrect(ctx, mx+PX(g,1.2), by+PY(g,1.0), bw, bh, PX(g,5)); ctx.fill(); ctx.restore();
+    ctx.fillStyle = '#FFFFFF'; rrect(ctx, mx, by, bw, bh, PX(g,5)); ctx.fill();
+
+    const face = g.rng.sub('face').pick([{fam:F.KIWI,weight:500},{fam:F.YUSEI,weight:400},
+                                         {fam:F.ROUNDED,weight:800}]);
+    const blk = fitBlock(ctx, g.book.title, {fam:face.fam, weight:face.weight, maxW:bw-PX(g,8),
+                        maxH:bh-PY(g,8), maxLines:3, sizeMax:PX(g,14), sizeMin:PX(g,6),
+                        lineRatio:1.26, trackRatio:0.01});
+    drawBlock(ctx, blk, g.W/2, by + (bh-blk.h)/2,
+              {fam:face.fam, weight:face.weight, color:darken(c2,0.42), align:'center'});
+    if(!blk.fits) warnBook(g.book, 'タイトルが規定枠に収まらない');
+
+    /* 周囲に記号部品1〜2個 */
+    const ro = g.rng.sub('orn');
+    const n = ro.int(1,2);
+    for(let i=0;i<n;i++){
+      const s = PX(g, ro.range(9,14));
+      popOrnament(ctx, ro.pick(POP_ORNAMENTS),
+                  i===0 ? PX(g,4) : g.W-PX(g,4)-s,
+                  i===0 ? PY(g,12) : PY(g,68), s, '#FFFFFF');
+    }
+    /* 下部にサークル名+価格 */
+    const circle = g.book.publisher || g.rng.sub('cir').pick(CIRCLE_NAMES);
+    drawLine(ctx, circle, mx, g.H - PY(g,9),
+             {fam:F.ROUNDED, weight:800, size:PX(g,4.0), color:darken(c2,0.45)});
+    drawLine(ctx, '¥' + g.rng.sub('pr').pick([700,900,1000,1300]).toLocaleString('en-US'),
+             g.W-mx, g.H - PY(g,9),
+             {fam:F.ROUNDED, weight:800, size:PX(g,4.0), color:darken(c2,0.45), align:'right'});
+    paperNoise(ctx, 0,0, g.W, g.H, NOISE_ALPHA);
+  },
+  spine(sp){
+    const [c1,c2] = accPairOf(sp, this.pairs);
+    sp.ctx.fillStyle = c1; sp.ctx.fillRect(0,0,sp.W,sp.H);
+    spineJa(sp, sp.book.title, {fam:F.ROUNDED, weight:800, color:'#FFFFFF', yTop:sp.H*0.05, maxH:sp.H*0.80});
+    paperNoise(sp.ctx, 0,0, sp.W, sp.H, NOISE_ALPHA);
+  },
+  obi(g){ const [,c2] = accPairOf(g, this.pairs);
+          return {bg:'#FFFFFF', fg:darken(c2,0.45), fam1:F.ROUNDED, w1:800, fam2:F.KIWI, w2:500}; }
+},
+
+/* ---- S11 BUNGEI_SHIRO — 文芸・白場明朝 (8冊 / 帯50% / 図版任意) ---------- */
+BUNGEI_SHIRO: {
+  name:'文芸・白場明朝', kind:'ja', needsImage:false, defaultFx:['mono'],
+  plateKinds:['botanical','landscape'],                          // 極小カット用 (SPEC §3 S11)
+  accents:['#9C3A2E'],       // 落款の朱
+  cover(g){
+    const ctx = g.ctx, cream = '#F6F1E7';
+    ctx.fillStyle = cream; ctx.fillRect(0,0,g.W,g.H);
+    const keepY = g.obiH ? g.H - Math.max(g.obiH, PY(g,OBI_TITLE_KEEP)) : g.H - PY(g,8);
+
+    /* タイトル縦組み明朝。右から28%位置・天から10%。字間+8% */
+    const maxH = keepY - PY(g,10);
+    const lay = vtFit(ctx, g.book.title, {fam:F.MIN_B1, weight:800, maxH, maxW:PX(g,40),
+                                          maxCols:2, sizeMax:PX(g,13), sizeMin:PX(g,6.5), trackRatio:0.08});
+    const xRight = g.W*(1 - 0.28);
+    vtDraw(ctx, lay, xRight, PY(g,10), {color:'#241F1A', maxH});
+    if(!lay.fits) warnBook(g.book, 'タイトルが規定枠に収まらない');
+
+    /* 著者名縦小(タイトルの左・下寄せ) */
+    if(g.book.author){
+      const as = PX(g,4.2);
+      setFont(ctx, F.MIN_B1, 500, as, 'normal');
+      const al = vtLayout(ctx, g.book.author, as, {maxH:PY(g,30), trackRatio:0.06});
+      vtDraw(ctx, al, xRight - lay.blockW - PX(g,7), keepY - PY(g,4) - al.blockH,
+             {color:'#4A423A', maxH:al.blockH});
+    }
+    /* 左下に朱の落款風小マーク(9×9%) or 細罫1本(seedで選択) */
+    const r = g.rng.sub('seal');
+    const shu = accOf(g, this.accents);
+    if(r.chance(0.6)){
+      const s = PX(g,9), sx = PX(g,11), sy = keepY - PY(g,4) - s;
+      /* 白抜きは destination-out で作る。表紙に直接描くと地まで抜けるので別紙で組む */
+      const seal = newCanvas(Math.ceil(s), Math.ceil(s));
+      const sc = seal.getContext('2d');
+      sc.fillStyle = shu; rrect(sc, 0, 0, s, s, s*0.10); sc.fill();
+      sc.globalCompositeOperation = 'destination-out';
+      setFont(sc, F.MIN_B1, 800, s*0.66, 'normal');
+      sc.textAlign='center'; sc.textBaseline='middle';
+      sc.fillText(Array.from(g.book.title)[0] || '文', s/2, s*0.52);
+      ctx.save(); ctx.globalAlpha = 0.92; ctx.drawImage(seal, sx, sy); ctx.restore();
+      foilGrain(ctx, sx, sy, s, s);
+    } else {
+      const lx = PX(g,13);
+      rule(ctx, lx, keepY - PY(g,22), lx, keepY - PY(g,4), shu, Math.max(1, PX(g,0.35)));
+    }
+    logoLine(ctx, g, g.pub, g.W - PX(g,10), keepY - PY(g,3), PX(g,2.8), '#7A7166', 'right');
+    paperNoise(ctx, 0,0, g.W, g.H, NOISE_ALPHA);
+  },
+  spine(sp){
+    sp.ctx.fillStyle = '#F6F1E7'; sp.ctx.fillRect(0,0,sp.W,sp.H);
+    /* 太明朝必須。細明朝は17px幅で潰れるため禁止 (SPEC §3 S11) */
+    spineJa(sp, sp.book.title, {fam:F.MIN_B1, weight:800, color:'#241F1A',
+                                yTop:sp.H*0.06, maxH:sp.H*0.70, trackRatio:0.04});
+    paperNoise(sp.ctx, 0,0, sp.W, sp.H, NOISE_ALPHA);
+  },
+  /* 帯: 生成りより一段濃い or 白。墨の明朝一行(静か枠) */
+  obi(g){ return {bg: g.rng.sub('obic').chance(0.5) ? '#E8E0CE' : '#FFFFFF',
+                  fg:'#241F1A', fam1:F.MIN_B1, w1:800, fam2:F.NOTO_SERIF, w2:400, track1:0.05}; }
+},
+
+/* ---- S12 BUNGEI_LAND — 文芸・翻訳叢書 (7冊 / 帯40% / 文字と枠) ------------ */
+/* v2: 風景画をやめ、文字と枠で組む翻訳文芸の様式に。
+   galli  = 生成り+黒枠+赤二重罫、題は赤 (仏・白叢書の式)
+   ikb    = 深青一色+白文字だけ (現代の輸入文芸の式)
+   marber = 上1/3を罫3段+下に控えめな幾何 (60年代グリッドの式) */
+BUNGEI_LAND: {
+  name:'文芸・翻訳叢書', kind:'ja', needsImage:false, defaultFx:[],
+  variants:['galli','ikb','marber'],
+  RED:'#A8221E', BLUE:'#1D3AA0',
+  cover(g){
+    const ctx = g.ctx, v = g.book.variant || 'galli';
+    const baseY = baseYOf(g);
+    const yaku = (g.book.translator || '訳者名（仮）') + ' 訳';
+    const box = (x,y,w2,h2,col,lw)=>{ ctx.strokeStyle=col; ctx.lineWidth=lw;
+      ctx.strokeRect(x+lw/2, y+lw/2, w2-lw, h2-lw); };
+
+    if(v === 'ikb'){
+      ctx.fillStyle = this.BLUE; ctx.fillRect(0,0,g.W,g.H);
+      const W = '#F3F1EA';
+      if(g.book.author)
+        drawLine(ctx, g.book.author, g.W/2, PY(g,22),
+                 {fam:F.SANS, weight:400, size:PX(g,2.9), color:W, align:'center', trackRatio:0.06});
+      const blk = fitBlock(ctx, g.book.title, {fam:F.NOTO_SERIF, weight:700, maxW:PX(g,84),
+                          maxH:PY(g,16), maxLines:2, sizeMax:PX(g,7.0), sizeMin:PX(g,4.2),
+                          lineRatio:1.30, trackRatio:0.10});
+      drawBlock(ctx, blk, g.W/2, PY(g,29), {fam:F.NOTO_SERIF, weight:700, color:W, align:'center'});
+      if(!blk.fits) warnBook(g.book, 'タイトルが規定枠に収まらない');
+      let yy = PY(g,29) + blk.h + PY(g,3);
+      if(g.book.subtitle){
+        drawLine(ctx, g.book.subtitle, g.W/2, yy,
+                 {fam:F.CORMORANT, weight:400, style:'italic', size:PX(g,2.6),
+                  color:'rgba(243,241,234,0.80)', align:'center'});
+        yy += PY(g,4.6);
+      }
+      drawLine(ctx, yaku, g.W/2, yy,
+               {fam:F.NOTO_SERIF, weight:400, size:PX(g,2.9), color:W, align:'center'});
+      rule(ctx, g.W/2-PX(g,5), baseY-PY(g,10), g.W/2+PX(g,5), baseY-PY(g,10),
+           W, Math.max(1, PX(g,0.2)));
+      logoLine(ctx, g, g.pub, g.W/2, baseY-PY(g,7), PX(g,2.7), W, 'center');
+
+    } else if(v === 'marber'){
+      const cream = '#F2EEE4', ink = '#2B2724';
+      ctx.fillStyle = cream; ctx.fillRect(0,0,g.W,g.H);
+      const L = PX(g,7), Rr = g.W - PX(g,7);
+      ctx.fillStyle = ink; ctx.fillRect(L, PY(g,4.6), PX(g,2.6), PX(g,2.6));
+      drawLine(ctx, (g.pub.ja||'') + '　海外文学', L+PX(g,4.4), PY(g,4.2),
+               {fam:F.SANS, weight:400, size:PX(g,2.6), color:'#5A544C', trackRatio:0.08});
+      rule(ctx, L, PY(g,9.2), Rr, PY(g,9.2), ink, Math.max(1, PX(g,0.22)));
+      const blk = fitBlock(ctx, g.book.title, {fam:F.NOTO_SERIF, weight:700, maxW:Rr-L,
+                          maxH:PY(g,10.5), maxLines:2, sizeMax:PX(g,6.1), sizeMin:PX(g,3.8),
+                          lineRatio:1.22, trackRatio:0.05});
+      drawBlock(ctx, blk, L, PY(g,11.4), {fam:F.NOTO_SERIF, weight:700, color:'#332E29'});
+      if(!blk.fits) warnBook(g.book, 'タイトルが規定枠に収まらない');
+      const y2 = PY(g,11.4) + Math.max(blk.h, PY(g,7)) + PY(g,1.6);
+      rule(ctx, L, y2, Rr, y2, ink, Math.max(1, PX(g,0.22)));
+      if(g.book.subtitle)
+        drawLine(ctx, g.book.subtitle, L, y2+PY(g,1.6),
+                 {fam:F.CORMORANT, weight:400, style:'italic', size:PX(g,2.6), color:'#6B6157'});
+      drawLine(ctx, (g.book.author ? g.book.author + '  /  ' : '') + yaku, L, y2+PY(g,5.6),
+               {fam:F.SANS, weight:400, size:PX(g,2.5), color:'#5A544C'});
+      const y3 = y2 + PY(g,9.4);
+      rule(ctx, L, y3, Rr, y3, ink, Math.max(1, PX(g,0.22)));
+      /* 図像: 大きな円+細い横罫+点(EN_GEOの色を生成りへ霞ませた3色) */
+      const rr2 = g.rng.sub('mb');
+      ctx.fillStyle = '#566776'; ctx.beginPath();
+      ctx.arc(g.W - PX(g,4) + rr2.jit(PX(g,3)), y3 + PY(g,47) + rr2.jit(PY(g,3)),
+              PX(g,48), 0, Math.PI*2); ctx.fill();
+      rule(ctx, 0, y3+PY(g,27.2), g.W, y3+PY(g,27.2), '#479995', Math.max(1.5, PX(g,0.5)));
+      ctx.fillStyle = '#EA8456'; ctx.beginPath();
+      ctx.arc(PX(g,21), y3+PY(g,17), PX(g,3.5), 0, Math.PI*2); ctx.fill();
+
+    } else {
+      /* galli */
+      const cream = '#F4EFE3';
+      ctx.fillStyle = cream; ctx.fillRect(0,0,g.W,g.H);
+      const bw1 = Math.max(1, PX(g,0.30)), bw2 = Math.max(1, PX(g,0.22));
+      box(PX(g,4.5), PY(g,3.2), g.W-PX(g,9.0),  g.H-PY(g,6.4),  '#26221E', bw1);
+      box(PX(g,6.1), PY(g,4.3), g.W-PX(g,12.2), g.H-PY(g,8.6),  this.RED, bw2);
+      box(PX(g,7.3), PY(g,5.2), g.W-PX(g,14.6), g.H-PY(g,10.4), this.RED, bw2);
+      if(g.book.author)
+        drawLine(ctx, g.book.author, g.W/2, PY(g,23),
+                 {fam:F.SANS, weight:400, size:PX(g,2.9), color:'#3C3630', align:'center', trackRatio:0.04});
+      const blk = fitBlock(ctx, g.book.title, {fam:F.NOTO_SERIF, weight:700, maxW:PX(g,78),
+                          maxH:PY(g,16), maxLines:2, sizeMax:PX(g,7.0), sizeMin:PX(g,4.2),
+                          lineRatio:1.30, trackRatio:0.10});
+      drawBlock(ctx, blk, g.W/2, PY(g,31), {fam:F.NOTO_SERIF, weight:700, color:this.RED, align:'center'});
+      if(!blk.fits) warnBook(g.book, 'タイトルが規定枠に収まらない');
+      let yy = PY(g,31) + blk.h + PY(g,3);
+      if(g.book.subtitle){
+        drawLine(ctx, g.book.subtitle, g.W/2, yy,
+                 {fam:F.CORMORANT, weight:400, style:'italic', size:PX(g,2.6), color:'#6B6157', align:'center'});
+        yy += PY(g,4.6);
+      }
+      drawLine(ctx, yaku, g.W/2, yy,
+               {fam:F.NOTO_SERIF, weight:400, size:PX(g,2.9), color:'#463F38', align:'center'});
+      /* 社章(赤の一文字)。帯があるときはその上に載る位置 */
+      const my = baseY - PY(g,14);
+      ctx.strokeStyle = this.RED; ctx.lineWidth = Math.max(1, PX(g,0.2));
+      ctx.strokeRect(g.W/2-PX(g,3.5), my, PX(g,7), PY(g,5.4));
+      drawLine(ctx, (g.pub.ja||'汀').charAt(0), g.W/2, my+PY(g,0.8),
+               {fam:F.NOTO_SERIF, weight:700, size:PX(g,4.2), color:this.RED, align:'center'});
+      logoLine(ctx, g, g.pub, g.W/2, baseY-PY(g,5.6), PX(g,2.7), '#463F38', 'center');
+    }
+    paperNoise(ctx, 0,0, g.W, g.H, NOISE_ALPHA);
+  },
+  spine(sp){
+    const v = sp.book.variant || 'galli';
+    if(v === 'ikb'){
+      sp.ctx.fillStyle = this.BLUE; sp.ctx.fillRect(0,0,sp.W,sp.H);
+      spineJa(sp, sp.book.title, {fam:F.NOTO_SERIF, weight:700, color:'#F3F1EA',
+                                  yTop:sp.H*0.06, maxH:sp.H*0.72, trackRatio:0.03});
+    } else {
+      sp.ctx.fillStyle = '#F4EFE3'; sp.ctx.fillRect(0,0,sp.W,sp.H);
+      spineJa(sp, sp.book.title, {fam:F.NOTO_SERIF, weight:700,
+                                  color: v==='galli' ? this.RED : '#2B2724',
+                                  yTop:sp.H*0.06, maxH:sp.H*0.72, trackRatio:0.03});
+    }
+    paperNoise(sp.ctx, 0,0, sp.W, sp.H, NOISE_ALPHA);
+  },
+  /* 帯: 白。墨文字+訳書らしい一言 */
+  obi(g){ return {bg:'#FFFFFF', fg:'#241F1A', fam1:F.NOTO_SERIF, w1:700, fam2:F.NOTO_SERIF, w2:400,
+                  track1:0.04}; }
+},
+
+};
+
+
+/* ==========================================================================
+   12. ログ
+   ========================================================================== */
+const logEl = document.getElementById('log');
+function log(kind, msg){
+  const s = document.createElement('span');
+  s.className = kind === 'warn' ? 'warn' : kind === 'err' ? 'err' : kind === 'ok' ? 'ok' : '';
+  s.textContent = msg + '\n';
+  logEl.appendChild(s); logEl.scrollTop = logEl.scrollHeight;
+  if(kind === 'err') console.error(msg); else if(kind === 'warn') console.warn(msg);
+}
+function warnBook(book, msg){ log('warn', `[警告] #${book.id} ${book.series}: ${msg}`); }
+function clearLog(){ logEl.textContent = ''; }
+function setStatus(t){ document.getElementById('status').textContent = t; }
+
+/* ==========================================================================
+   13. マス配置とUV (SPEC §1.1 / §1.2 / §1.3)
+   ========================================================================== */
+function cellOrigin(index){
+  return { X: (index % COLS) * CELL_W, Y: Math.floor(index / COLS) * CELL_H };
+}
+/* 画像は左上原点・UVは左下原点。v軸を反転する(SPEC §1.3・検収項目) */
+function rectToUV(x, y, w, h){
+  return { u0: x/ATLAS, v0: 1 - (y+h)/ATLAS, u1: (x+w)/ATLAS, v1: 1 - y/ATLAS };
+}
+function coverRect(index){ const o = cellOrigin(index);
+  return { x:o.X+PAD, y:o.Y+PAD, w:COVER_W, h:COVER_H }; }
+function spineRect(index){ const o = cellOrigin(index);
+  return { x:o.X+PAD+COVER_W+GAP, y:o.Y+PAD, w:SPINE_W, h:COVER_H }; }
+/* 共有マスは表紙と同寸の矩形を使う。Blender側フォールバック cover_rect() と
+   一致させ、どちらの経路を通っても裏表紙の縦横比182:257が崩れないようにする */
+function sharedRect(index){ const o = cellOrigin(index);
+  return { x:o.X+PAD, y:o.Y+PAD, w:COVER_W, h:COVER_H }; }
+
+/* ==========================================================================
+   14. セル合成 — エッジ延長 (SPEC §1.4)
+   マスを先に表紙/背それぞれの捨て描きで埋め、その上に正規サイズを重ねる。
+   捨て描きは「縁1px列の引き伸ばし」なので、正規描画との境界が連続する
+   ========================================================================== */
+function edgeExtend(c, src, dx, dy, dw, dh, L, R, T, B){
+  const sw = src.width, sh = src.height;
+  if(L>0) c.drawImage(src, 0,    0, 1, sh, dx-L, dy,   L,  dh);
+  if(R>0) c.drawImage(src, sw-1, 0, 1, sh, dx+dw, dy,  R,  dh);
+  if(T>0) c.drawImage(src, 0, 0,    sw, 1, dx,   dy-T, dw, T);
+  if(B>0) c.drawImage(src, 0, sh-1, sw, 1, dx,   dy+dh, dw, B);
+  /* 四隅 */
+  if(L>0&&T>0) c.drawImage(src, 0,    0,    1,1, dx-L,  dy-T,  L, T);
+  if(R>0&&T>0) c.drawImage(src, sw-1, 0,    1,1, dx+dw, dy-T,  R, T);
+  if(L>0&&B>0) c.drawImage(src, 0,    sh-1, 1,1, dx-L,  dy+dh, L, B);
+  if(R>0&&B>0) c.drawImage(src, sw-1, sh-1, 1,1, dx+dw, dy+dh, R, B);
+}
+function composeCell(cover, spine){
+  const cv = newCanvas(CELL_MW, CELL_MH), c = cv.getContext('2d');
+  c.imageSmoothingEnabled = true; c.imageSmoothingQuality = 'high';
+  const cx = PAD_M, cy = PAD_M;
+  const sx = PAD_M + COVER_MW + GAP_M;
+  const splitX = sx - GAP_M/2;                 // 表紙側と背側の分界
+  const bottom = CELL_MH - (PAD_M + COVER_MH); // 下余り(マスター)
+  /* 外周は最低 EDGE_EXTEND_PX 相当を確保する。ここでは縁PADぶん丸ごと埋める */
+  edgeExtend(c, cover, cx, cy, COVER_MW, COVER_MH,
+             Math.max(cx, EDGE_EXTEND_PX*M), splitX - (cx+COVER_MW),
+             Math.max(cy, EDGE_EXTEND_PX*M), bottom);
+  edgeExtend(c, spine, sx, cy, SPINE_MW, COVER_MH,
+             sx - splitX, CELL_MW - (sx+SPINE_MW),
+             Math.max(cy, EDGE_EXTEND_PX*M), bottom);
+  c.drawImage(cover, cx, cy);
+  c.drawImage(spine, sx, cy);
+  return cv;
+}
+
+/* ==========================================================================
+   15. 1冊の描画
+   ========================================================================== */
+const KNOWN_FX = ['mono','duotone','gradient','blur','paper'];   // SPEC §5
+function resolvePublisher(book){
+  const p = PUBLISHERS[book.series] || {ja:'', en:'', mark:'square'};
+  if(book.publisher) return {ja:book.publisher, en:book.publisher, mark:p.mark};
+  return p;
+}
+function resolveFx(book, sd){
+  let fx = (Array.isArray(book.image_fx) && book.image_fx.length)
+             ? book.image_fx.slice() : (sd.defaultFx || []).slice();
+  const bad = fx.filter(f => !KNOWN_FX.includes(f));
+  if(bad.length) warnBook(book, `未知の image_fx: ${bad.join(', ')} を無視`);
+  fx = fx.filter(f => KNOWN_FX.includes(f));
+  if(fx.length > IMAGE_FX_MAX){
+    warnBook(book, `image_fx は${IMAGE_FX_MAX}つまで(SPEC §5 処理3段重ね禁止)。${fx.slice(IMAGE_FX_MAX).join(', ')} を無視`);
+    fx = fx.slice(0, IMAGE_FX_MAX);
+  }
+  return fx;
+}
+function makePlate(g, w, h, fxList, opt){
+  const o = Object.assign({}, opt || {});
+  /* 図版はすべて手続き生成。books.json の figure で図柄を指名できる(未指定はseed任せ) */
+  if(g.book.figure && !(SERIES[g.book.series].plateKinds||[]).includes(g.book.figure))
+    warnBook(g.book, `figure "${g.book.figure}" はこのシリーズに無い。seed 任せで描く`);
+  const src = proceduralPlate(w, h, (g.rng.seed ^ 0x9E3779B9) >>> 0,
+                { kinds: SERIES[g.book.series].plateKinds, kind: g.book.figure,
+                  inkCol:o.inkCol, paperCol:o.paperCol, accentCol:o.accentCol });
+  return applyImageFx(src, w, h, fxList, o);
+}
+/* 3倍マスターは保持しない。呼ばれるたびに seed から再生成する(決定的) */
+function renderCell(book, sIdx){
+  const sd = SERIES[book.series];
+  const coverCv = newCanvas(COVER_MW, COVER_MH), coverCtx = coverCv.getContext('2d');
+  const spineCv = newCanvas(SPINE_MW, COVER_MH), spineCtx = spineCv.getContext('2d');
+  const base = { book, rng: makeRng(book.seed), sIdx,
+                 pub: resolvePublisher(book), fx: resolveFx(book, sd),
+                 spineW: SPINE_MW, spineH: COVER_MH };
+  const g  = Object.assign({}, base, {ctx:coverCtx, W:COVER_MW, H:COVER_MH});
+  g.plate  = (w,h,fxList,opt) => makePlate(g, w, h, fxList, opt);
+  /* 帯の高さはレンダラ冒頭で先に確定させ、タイトル配置の回避に使う (SPEC §4) */
+  g.obiH   = obiHeight(g, book);
+  const sp = Object.assign({}, base, {ctx:spineCtx, W:SPINE_MW, H:COVER_MH, obiH:g.obiH});
+
+  /* 表紙は必ず表紙矩形で clip する。§4 HAMIDASHI がここで正しく切れる */
+  coverCtx.save(); clipRect(coverCtx, 0, 0, COVER_MW, COVER_MH);
+  sd.cover(g); coverCtx.restore();
+  spineCtx.save(); clipRect(spineCtx, 0, 0, SPINE_MW, COVER_MH);
+  sd.spine(sp); spineCtx.restore();
+
+  /* 帯は描画順の最後(最前面) */
+  if(g.obiH){
+    const st = sd.obi(g);
+    coverCtx.save(); clipRect(coverCtx, 0, 0, COVER_MW, COVER_MH);
+    drawObi(coverCtx, g, book, st); coverCtx.restore();
+    drawObiOnSpine(spineCtx, sp, book, st);
+  }
+  return composeCell(coverCv, spineCv);
+}
+
+/* --- 書籍JAN (EAN-13) ------------------------------------------------------ */
+/* 縞はアトラス実解像度で1本=1pxに整数スナップする。マスター(3倍)空間では
+   3の倍数座標・3px幅で描き、組立の1/3縮小でにじまず1pxへ落とす */
+const EAN_L = ['0001101','0011001','0010011','0111101','0100011',
+               '0110001','0101111','0111011','0110111','0001011'];
+const EAN_G = ['0100111','0110011','0011011','0100001','0011101',
+               '0111001','0000101','0010001','0001001','0010111'];
+const EAN_P = ['LLLLLL','LLGLGG','LLGGLG','LLGGGL','LGLLGG',
+               'LGGLLG','LGGGLL','LGLGLG','LGLGGL','LGGLGL'];
+function ean13Check(d12){
+  let t = 0;
+  for(let i = 0; i < 12; i++) t += (+d12[i]) * (i % 2 ? 3 : 1);
+  return String((10 - t % 10) % 10);
+}
+function ean13Modules(d13){
+  const par = EAN_P[+d13[0]];
+  let bits = '101';
+  for(let i = 1; i <= 6; i++) bits += (par[i-1] === 'L' ? EAN_L : EAN_G)[+d13[i]];
+  bits += '01010';
+  for(let i = 7; i <= 12; i++)
+    bits += EAN_L[+d13[i]].replace(/[01]/g, ch => ch === '0' ? '1' : '0');
+  return bits + '101';   /* 終端ガード込みで95モジュール */
+}
+const JAN_W = 106;   /* 白枠の幅(アトラスpx) = 余白6 + 縞95 + 余白5 */
+/* def=BARCODE_DEFSの1件 / xA,yA=枠左上(アトラスpx・表紙ローカル) /
+   offA=セル内オフセット(共有マスの全面描画用)。戻り値: 枠の高さとISBN表示文字列 */
+function drawBookCode(c, def, xA, yA, offA){
+  const isbn13 = def.base + ean13Check(def.base);
+  const tiers = [isbn13];
+  if(!def.single){
+    const p12 = '192' + def.c.slice(1) + def.price;
+    tiers.push(p12 + ean13Check(p12));
+  }
+  const padL = 6, vpad = 3, numH = 7;
+  const barH1 = def.single ? 16 : 15, barH2 = 12;
+  const boxH = def.single ? vpad + barH1 + numH + vpad
+                          : vpad + barH1 + numH + 2 + barH2 + numH + vpad;
+  const x = xA + offA, y = yA + offA;
+  c.save();
+  c.fillStyle = '#FFFFFF';
+  c.fillRect(x*M, y*M, JAN_W*M, boxH*M);
+  c.strokeStyle = 'rgba(0,0,0,0.14)'; c.lineWidth = 2;
+  c.strokeRect(x*M + 1, y*M + 1, JAN_W*M - 2, boxH*M - 2);
+  let ty = y + vpad;
+  for(let t = 0; t < tiers.length; t++){
+    const h = t ? barH2 : barH1, bits = ean13Modules(tiers[t]);
+    c.fillStyle = '#141414';
+    for(let i = 0; i < 95; i++)
+      if(bits[i] === '1') c.fillRect((x + padL + i)*M, ty*M, M, h*M);
+    drawLine(c, tiers[t], (x + padL + 47.5)*M, (ty + h + 0.6)*M,
+             {fam:F.SANS, weight:500, size:5.4*M, color:'#141414',
+              align:'center', trackRatio:0.72});
+    ty += h + numH + (t ? 0 : 2);
+  }
+  c.restore();
+  return { h: boxH, isbn: 'ISBN' + def.hy + '-' + isbn13[12] };
+}
+
+/* --- 共有マス (SPEC §1.1 改) ----------------------------------------------- */
+/* 表紙寸1面のセル合成。sharedRect と同じ位置に置き、余白はエッジ延長で埋める */
+function composeSingle(face){
+  const cv = newCanvas(CELL_MW, CELL_MH), c = cv.getContext('2d');
+  c.imageSmoothingEnabled = true; c.imageSmoothingQuality = 'high';
+  edgeExtend(c, face, PAD_M, PAD_M, COVER_MW, COVER_MH,
+             PAD_M, CELL_MW - (PAD_M + COVER_MW),
+             PAD_M, CELL_MH - (PAD_M + COVER_MH));
+  c.drawImage(face, PAD_M, PAD_M);
+  return cv;
+}
+function renderSharedBack(){
+  /* v1.3: 旧世代メッシュは全冊がこのマスを参照するため、セル全面に描く。
+     旧uv_table(マスほぼ全面)/新uv_table(表紙寸)のどちらの参照域でも
+     内容が欠けないよう、要素は表紙寸の内側に置く */
+  const cv = newCanvas(CELL_MW, CELL_MH), c = cv.getContext('2d');
+  c.fillStyle = SHARED_BACK_COL; c.fillRect(0, 0, CELL_MW, CELL_MH);
+  const bc = BARCODE_DEFS.SHARED;
+  const bm = drawBookCode(c, bc, 21, 19, PAD);
+  drawLine(c, bm.isbn + '　' + bc.c, (PAD + 21)*M, (PAD + 19 + bm.h + 4.5)*M,
+           {fam:F.SANS, weight:400, size:COVER_MW*0.0205, color:rgba(INK,0.72),
+            align:'left', trackRatio:0.05});
+  drawLine(c, '定価は帯に表示してあります。',
+           (PAD + COVER_W/2)*M, (PAD + COVER_H*0.892)*M,
+           {fam:F.SANS, weight:400, size:COVER_MW*0.0225, color:rgba(INK,0.60),
+            align:'center', trackRatio:0.06});
+  paperNoise(c, 0, 0, CELL_MW, CELL_MH, NOISE_ALPHA_BETA);
+  return cv;
+}
+/* 社別・裏表紙。中央組みに統一する。共有マスは和書(綴じ=画像左)と
+   洋書(綴じ=画像右)の両向きで使われうるが、B&Hマスは洋書専用・
+   他は和書専用なので、左右対称の中央組みなら破綻しない */
+function renderPublisherBack(key){
+  const W = COVER_MW, H = COVER_MH;
+  const cv = newCanvas(W, H), c = cv.getContext('2d');
+  const cx = W/2;
+  if(key === 'BRAMWELL'){
+    const ink = '#332E26';
+    c.fillStyle = '#EFE9DA'; c.fillRect(0,0,W,H);
+    rule(c, cx - W*0.10, H*0.806, cx + W*0.10, H*0.806, ink, Math.max(1.5, H*0.0012));
+    const s = W*0.052;
+    logoMark(c, 'initial', cx - s/2, H*0.829, s, ink, 'B');
+    drawLine(c, 'BRAMWELL & HALE', cx, H*0.879,
+             {fam:F.GARAMOND, weight:600, size:W*0.031, color:ink, align:'center', trackRatio:0.24});
+    drawLine(c, 'LONDON · EST. 1892', cx, H*0.911,
+             {fam:F.GARAMOND, weight:500, size:W*0.020, color:rgba(ink,0.78), align:'center', trackRatio:0.30});
+    /* 洋書は綴じ側(画像右)の上=和書と同じ「ノド側の上」にJANを寄せる */
+    const bcB = BARCODE_DEFS.BRAMWELL;
+    const bmB = drawBookCode(c, bcB, COVER_W - 21 - JAN_W, 19, 0);
+    drawLine(c, bmB.isbn, (COVER_W - 21)*M, (19 + bmB.h + 4.5)*M,
+             {fam:F.GARAMOND, weight:500, size:W*0.019, color:rgba(ink,0.75),
+              align:'right', trackRatio:0.12});
+    paperNoise(c, 0,0, W, H, NOISE_ALPHA);
+    return composeSingle(cv);
+  }
+  if(key === 'DOJIN'){
+    /* 同人誌はISBNを持たないのが普通なのでバーコードは付けない。
+       上部の間は転載注意の一文(同人の実在慣習)で埋める */
+    c.fillStyle = '#F5F2EA'; c.fillRect(0,0,W,H);
+    if(DOJIN_NOTICE){
+      drawLine(c, DOJIN_NOTICE, cx, H*0.048,
+               {fam:F.SANS, weight:400, size:W*0.021, color:rgba(INK,0.50),
+                align:'center', trackRatio:0.12});
+    }
+    if(DOJIN_PRINTER){
+      drawLine(c, '印刷：' + DOJIN_PRINTER, cx, H*0.930,
+               {fam:F.SANS, weight:400, size:W*0.021, color:rgba(INK,0.55), align:'center', trackRatio:0.10});
+    }
+    paperNoise(c, 0,0, W, H, NOISE_ALPHA);
+    return composeSingle(cv);
+  }
+  const d = BACK_DEFS[key];
+  c.fillStyle = d.bg; c.fillRect(0,0,W,H);
+  const dark = lum(d.bg) < 0.55;
+  /* 和書のJANは綴じ側(画像左)の上。白枠なので濃地(夜学社)でもそのまま成立する */
+  const bc = BARCODE_DEFS[key];
+  const bm = drawBookCode(c, bc, 21, 19, 0);
+  drawLine(c, bm.isbn + '　' + bc.c, 21*M, (19 + bm.h + 4.5)*M,
+           {fam:F.SANS, weight:400, size:W*0.0205, color:rgba(d.fg,0.80),
+            align:'left', trackRatio:0.05});
+  drawLine(c, d.note, cx, H*0.812,
+           {fam:F[d.nameF], weight:400, size:W*0.0225, color:rgba(d.fg,0.82), align:'center', trackRatio:0.06});
+  const s = W*0.040;
+  logoMark(c, d.mark, cx - s/2, H*0.866, s, d.fg, (d.name||'N')[0]);
+  drawLine(c, d.name, cx, H*0.904,
+           {fam:F[d.nameF], weight:d.nameW, size:W*0.036, color:d.fg, align:'center', trackRatio:0.30});
+  paperNoise(c, 0,0, W, H, dark ? NOISE_ALPHA_BETA : NOISE_ALPHA);
+  return composeSingle(cv);
+}
+function renderSharedEdge(){
+  const cv = newCanvas(CELL_MW, CELL_MH), c = cv.getContext('2d');
+  c.fillStyle = SHARED_EDGE_COL; c.fillRect(0,0,CELL_MW,CELL_MH);
+  /* ページ方向の極薄い筋ノイズ。紙の断面らしさはこの筋だけで足りる */
+  const r = makeRng(0xED6E);
+  for(let x=0; x<CELL_MW; x += r.range(2, 7)){
+    c.fillStyle = `rgba(0,0,0,${r.range(0.012, 0.05).toFixed(3)})`;
+    c.fillRect(Math.round(x), 0, Math.max(1, Math.round(r.range(1,2))), CELL_MH);
+  }
+  paperNoise(c, 0,0, CELL_MW, CELL_MH, NOISE_ALPHA);
+  return cv;
+}
+
+/* ==========================================================================
+   16. 入力検証 (SPEC §2)
+   ========================================================================== */
+function parseBooks(text){
+  let data = JSON.parse(text);
+  if(!Array.isArray(data)) data = data.books;
+  if(!Array.isArray(data)) throw new Error('配列 または {"books":[...]} を渡すこと');
+  return data;
+}
+function validateBooks(list){
+  let ok = true;
+  const seen = new Set();
+  list.forEach((b, i) => {
+    const at = `[${i}] id=${b.id}`;
+    if(typeof b.id !== 'number' || b.id < 1 || b.id > 100){ log('err', `${at}: id は 1〜100 の数値`); ok = false; }
+    if(seen.has(b.id)){ log('err', `${at}: id が重複`); ok = false; } seen.add(b.id);
+    const sd = SERIES[b.series];
+    if(!sd){ log('err', `${at}: 未知の series "${b.series}"`); ok = false; return; }
+    if(b.variant && (!sd.variants || !sd.variants.includes(b.variant))){
+      log('err', `${at}: series ${b.series} に variant "${b.variant}" は無い`); ok = false;
+    }
+    if(sd.variants && !b.variant) log('warn', `${at}: variant 未指定。既定 "${sd.variants[0]}" を使う`);
+    if(typeof b.seed !== 'number'){ log('err', `${at}: seed は数値`); ok = false; }
+    if(!b.title){ log('err', `${at}: title が空`); ok = false; }
+  });
+  /* シリーズ別の冊数を SPEC §3 の台帳と突き合わせる */
+  const cnt = {};
+  list.forEach(b => { cnt[b.series] = (cnt[b.series]||0) + 1; });
+  const total = list.length;
+  log('', `冊数: ${total}　内訳: ` + Object.keys(cnt).map(k => `${k}=${cnt[k]}`).join(' '));
+  return ok;
+}
+
+/* ==========================================================================
+   17. 全冊生成
+   ========================================================================== */
+let BOOKS = [], UV = null, THUMBS = [], SELECTED = -1;
+let atlasCv = null, atlasCtx = null;
+
+async function generateAll(){
+  clearLog();
+  let list;
+  try{ list = parseBooks(document.getElementById('json').value); }
+  catch(e){ log('err', 'JSON 解析に失敗: ' + e.message); return; }
+  if(!validateBooks(list)) { log('err', '検証エラーのため中止'); return; }
+  list = list.slice().sort((a,b) => a.id - b.id);
+  BOOKS = list;
+
+  setStatus('フォント読み込み中…');
+  await ensureFonts(collectGlyphs(list), (d,n) => setStatus(`フォント ${d}/${n}`));
+  log('ok', `フォント読み込み完了 (${FONT_LOAD_LIST.length}指定)`);
+
+  if(!atlasCv){ atlasCv = newCanvas(ATLAS, ATLAS); atlasCtx = atlasCv.getContext('2d'); }
+  atlasCtx.imageSmoothingEnabled = true; atlasCtx.imageSmoothingQuality = 'high';
+  atlasCtx.fillStyle = ATLAS_BG; atlasCtx.fillRect(0,0,ATLAS,ATLAS);
+
+  /* シリーズ内通し番号。§3の「冊ごと巡回」はこの番号で回す */
+  const sCount = {};
+  const thumbsEl = document.getElementById('thumbs');
+  thumbsEl.innerHTML = ''; THUMBS = [];
+
+  const uvBooks = [];
+  const t0 = performance.now();
+  for(let i=0;i<list.length;i++){
+    const b = list[i];
+    const sIdx = (sCount[b.series] = (sCount[b.series]||0));
+    sCount[b.series]++;
+    b.__sIdx = sIdx;
+    let cell;
+    try{ cell = renderCell(b, sIdx); }
+    catch(e){ log('err', `#${b.id} の描画で例外: ${e.message}`); console.error(e); continue; }
+    const o = cellOrigin(b.id - 1);
+    atlasCtx.drawImage(cell, o.X, o.Y, CELL_W, CELL_H);
+
+    const cr = coverRect(b.id-1), sr = spineRect(b.id-1);
+    const bkey = SERIES_BACK[b.series];
+    const bk = sharedRect(bkey ? BACK_SLOTS[bkey] : IDX_SHARED_BACK);
+    uvBooks.push({ id:b.id,
+                   cover: rectToUV(cr.x, cr.y, cr.w, cr.h),
+                   spine: rectToUV(sr.x, sr.y, sr.w, sr.h),
+                   back:  rectToUV(bk.x, bk.y, bk.w, bk.h) });
+
+    /* サムネはここで作って cell は捨てる。3倍マスターは保持しない */
+    const tw = 116, th = Math.round(tw * CELL_H / CELL_W);
+    const t = newCanvas(tw, th); const tc = t.getContext('2d');
+    tc.imageSmoothingEnabled = true; tc.imageSmoothingQuality = 'high';
+    tc.drawImage(cell, 0, 0, tw, th);
+    t.title = `#${b.id} ${b.series} ${stripBr(b.title)}`;
+    t.dataset.idx = String(i);
+    t.addEventListener('click', () => selectBook(i));
+    thumbsEl.appendChild(t); THUMBS.push(t);
+
+    if(i % 4 === 3){ setStatus(`描画 ${i+1}/${list.length}`); await new Promise(r => setTimeout(r)); }
+  }
+
+  /* 共有マス */
+  const back = renderSharedBack(), edge = renderSharedEdge();
+  let o = cellOrigin(IDX_SHARED_BACK); atlasCtx.drawImage(back, o.X, o.Y, CELL_W, CELL_H);
+  o = cellOrigin(IDX_SHARED_EDGE);     atlasCtx.drawImage(edge, o.X, o.Y, CELL_W, CELL_H);
+  /* 社別・裏表紙(102〜107) */
+  const backUVs = {};
+  for(const key of Object.keys(BACK_SLOTS)){
+    const cell = renderPublisherBack(key);
+    const so = cellOrigin(BACK_SLOTS[key]);
+    atlasCtx.drawImage(cell, so.X, so.Y, CELL_W, CELL_H);
+    const rr = sharedRect(BACK_SLOTS[key]);
+    backUVs[key] = rectToUV(rr.x, rr.y, rr.w, rr.h);
+  }
+  const br = sharedRect(IDX_SHARED_BACK), er = sharedRect(IDX_SHARED_EDGE);
+
+  UV = { atlas: ATLAS, books: uvBooks,
+         shared: { back: rectToUV(br.x,br.y,br.w,br.h), edge: rectToUV(er.x,er.y,er.w,er.h),
+                   backs: backUVs } };
+
+  log('ok', `生成完了 ${list.length}冊 / ${Math.round(performance.now()-t0)}ms`);
+  setStatus('');
+  document.getElementById('btnAtlas').disabled = false;
+  document.getElementById('btnUv').disabled = false;
+  document.getElementById('btnMaster').disabled = false;
+  drawAtlasView();
+  if(list.length) selectBook(0);
+}
+
+/* ==========================================================================
+   18. 表示
+   ========================================================================== */
+function currentZoom(){ return parseFloat(document.querySelector('input[name=zoom]:checked').value); }
+function drawAtlasView(){
+  if(!atlasCv) return;
+  const z = currentZoom(), v = document.getElementById('atlasView');
+  v.width = Math.round(ATLAS*z); v.height = Math.round(ATLAS*z);
+  const c = v.getContext('2d');
+  c.imageSmoothingEnabled = true; c.imageSmoothingQuality = 'high';
+  c.drawImage(atlasCv, 0, 0, v.width, v.height);
+  if(document.getElementById('showGrid').checked){
+    c.strokeStyle = 'rgba(255,0,120,0.45)'; c.lineWidth = 1;
+    for(let i=0;i<=COLS;i++){ const x=Math.round(i*CELL_W*z)+0.5; c.beginPath(); c.moveTo(x,0); c.lineTo(x,v.height); c.stroke(); }
+    for(let j=0;j<=ROWS;j++){ const y=Math.round(j*CELL_H*z)+0.5; c.beginPath(); c.moveTo(0,y); c.lineTo(v.width,y); c.stroke(); }
+  }
+}
+function selectBook(i){
+  SELECTED = i;
+  THUMBS.forEach((t,k) => t.classList.toggle('sel', k===i));
+  const b = BOOKS[i]; if(!b) return;
+  /* プレビューは seed から再生成する。マスターを溜め込まないための約束 */
+  const cell = renderCell(b, b.__sIdx || 0);
+  const pz = parseFloat(document.querySelector('input[name=pz]:checked').value);
+  const v = document.getElementById('previewCv');
+  v.width = Math.round(CELL_W*pz); v.height = Math.round(CELL_H*pz);
+  const c = v.getContext('2d');
+  c.imageSmoothingEnabled = true; c.imageSmoothingQuality = 'high';
+  c.fillStyle = ATLAS_BG; c.fillRect(0,0,v.width,v.height);
+  c.drawImage(cell, 0, 0, v.width, v.height);
+  const cr = coverRect(b.id-1), uv = rectToUV(cr.x,cr.y,cr.w,cr.h);
+  document.getElementById('pmeta').innerHTML =
+    `<b>#${b.id}</b> ${b.series}${b.variant?' / '+b.variant:''}<br>` +
+    `<b>${b.title}</b><br>seed=${b.seed} 帯=${b.obi&&b.obi.enabled?'あり':'なし'}` +
+    ` 裏=${SERIES_BACK[b.series]||'共有'}<br>` +
+    `cover uv: u0=${uv.u0.toFixed(4)} v0=${uv.v0.toFixed(4)}<br>` +
+    `　　　　　u1=${uv.u1.toFixed(4)} v1=${uv.v1.toFixed(4)}`;
+}
+
+/* ==========================================================================
+   19. 出力 (SPEC §7)
+   ========================================================================== */
+function downloadBlob(blob, name){
+  if(!blob){ log('err', name + ' の書き出しに失敗。ページを再読み込みして生成し直してから保存してください'); return; }
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob); a.download = name;
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+}
+function saveAtlas(){
+  if(!atlasCv) return;
+  atlasCv.toBlob(b => downloadBlob(b, 'atlas_4096.png'), 'image/png');
+  log('ok', 'atlas_4096.png を書き出した (sRGB PNG)');
+}
+function saveUv(){
+  if(!UV) return;
+  downloadBlob(new Blob([JSON.stringify(UV, null, 1)], {type:'application/json'}), 'uv_table.json');
+  log('ok', 'uv_table.json を書き出した (v軸反転済み)');
+}
+function saveMaster(){
+  const b = BOOKS[SELECTED]; if(!b) return;
+  /* 押下時に seed から再生成する。100冊分の3倍マスターはメモリに置かない */
+  const cell = renderCell(b, b.__sIdx || 0);
+  cell.toBlob(bl => downloadBlob(bl, `master_${String(b.id).padStart(3,'0')}.png`), 'image/png');
+  log('ok', `master_${String(b.id).padStart(3,'0')}.png を書き出した (${CELL_MW}×${CELL_MH})`);
+}
+
+/* ==========================================================================
+   20. 本番100冊データ(内蔵)。編集は画面の books.json 欄からどうぞ
+   ========================================================================== */
+const BOOKS100 = [
+ {"id": 1, "series": "TECH_FIELD", "variant": "", "title": "いなり百景", "subtitle": "東西、甘さの旅", "author": "稲城 めぐる", "publisher": "", "edition": "", "obi": {"enabled": true, "line1": "百個目も、甘い。", "line2": "巻末付録・干瓢巻き相性表", "price": "定価：本体3,200円＋税"}, "accent": "", "seed": 10001, "figure": "strings"},
+ {"id": 2, "series": "TECH_FIELD", "variant": "", "title": "丼の地層学", "subtitle": "断面から読むカツ丼", "author": "里見 深", "publisher": "", "edition": "", "obi": {"enabled": true, "line1": "衣は、語る。", "line2": "断面図版四十点収録", "price": "定価：本体3,000円＋税"}, "accent": "", "seed": 10002, "figure": "cone"},
+ {"id": 3, "series": "TECH_FIELD", "variant": "", "title": "フォトグラメトリ実践", "subtitle": "現地とデスクの往復", "author": "野々村 直", "publisher": "", "edition": "", "obi": {"enabled": true, "line1": "現地で決まる。", "line2": "持ち物・動線・撤収まで", "price": "定価：本体3,600円＋税"}, "accent": "", "seed": 10003, "figure": "polysphere"},
+ {"id": 4, "series": "TECH_FIELD", "variant": "", "title": "焼きそばパン図譜", "subtitle": "挟むという文明", "author": "麦田 稔", "publisher": "", "edition": "", "obi": {"enabled": true, "line1": "炭水化物に、炭水化物を。", "line2": "全国調査つき", "price": "定価：本体3,400円＋税"}, "accent": "", "seed": 10004, "figure": "crystal"},
+ {"id": 5, "series": "TECH_FIELD", "variant": "", "title": "理想の餃子を|求めて", "subtitle": "焼き面からの報告", "author": "羽田 圭", "publisher": "", "edition": "", "obi": {"enabled": true, "line1": "羽根は、広ければいいのか。", "line2": "焼き面写生三十点", "price": "定価：本体4,200円＋税"}, "accent": "", "seed": 10005, "figure": "saddle"},
+ {"id": 6, "series": "TECH_FIELD", "variant": "", "title": "麻婆の火山学", "subtitle": "沸きたつ丼の観察", "author": "辛島 拓", "publisher": "", "edition": "", "obi": {"enabled": true, "line1": "辛さは、地熱である。", "line2": "山椒の分布図つき", "price": "定価：本体3,200円＋税"}, "accent": "", "seed": 10006, "figure": "saddle"},
+ {"id": 7, "series": "TECH_FIELD", "variant": "", "title": "緋毛氈と野点傘", "subtitle": "茶屋の赤の研究", "author": "野々宮 紅", "publisher": "", "edition": "", "obi": {"enabled": true, "line1": "うまさの三割は、景色。", "line2": "全国の赤・実測色見本つき", "price": "定価：本体2,800円＋税"}, "accent": "", "seed": 10007, "figure": "cone"},
+ {"id": 8, "series": "TECH_FIELD", "variant": "", "title": "洋食屋|四十軒の観察", "subtitle": "合い盛りの謎", "author": "大森 衛", "publisher": "", "edition": "", "obi": {"enabled": true, "line1": "なぜ、同じ皿にいるのか。", "line2": "お子様ランチは対象外", "price": "定価：本体3,000円＋税"}, "accent": "", "seed": 10008, "figure": "crystal"},
+ {"id": 9, "series": "TECH_FIELD", "variant": "", "title": "マーカー配置の作法", "subtitle": "", "author": "南雲 いつき", "publisher": "", "edition": "", "obi": {"enabled": true, "line1": "置き方で精度は決まる。", "line2": "現場で使える配置パターン集", "price": "定価：本体3,400円＋税"}, "accent": "", "seed": 10009, "figure": "polysphere"},
+ {"id": 10, "series": "TECH_FIELD", "variant": "", "title": "撮り直しに行く勇気", "subtitle": "再撮影の意思決定", "author": "楡井 康", "publisher": "", "edition": "", "obi": {"enabled": true, "line1": "もう一度、現地へ。", "line2": "やり直しの判断と段取り", "price": "定価：本体2,800円＋税"}, "accent": "", "seed": 10010, "figure": "strings"},
+ {"id": 11, "series": "TECH_FIELD", "variant": "", "title": "NeRFから3DGSへ", "subtitle": "引っ越しの記録", "author": "篠塚 遥", "publisher": "", "edition": "", "obi": {"enabled": true, "line1": "引っ越しの手順書。", "line2": "データも設定も持っていく", "price": "定価：本体3,600円＋税"}, "accent": "", "seed": 10011, "figure": "polysphere"},
+ {"id": 12, "series": "TECH_FIELD", "variant": "", "title": "実物ほど|良くない問題", "subtitle": "", "author": "久我 慎一", "publisher": "", "edition": "", "obi": {"enabled": true, "line1": "なぜ物足りないのか。", "line2": "質感の再現をあきらめない", "price": "定価：本体3,200円＋税"}, "accent": "", "seed": 10012, "figure": "saddle"},
+ {"id": 13, "series": "TECH_HARD", "variant": "", "title": "軽量化大全", "subtitle": "計測・削減・検証", "author": "戸倉 健史", "publisher": "", "edition": "第3版", "obi": {"enabled": true, "line1": "現場で戦える。", "line2": "全424ページ／実測データ収録", "price": "定価：本体5,600円＋税"}, "accent": "", "image": "", "seed": 10013},
+ {"id": 14, "series": "TECH_HARD", "variant": "", "title": "詳解|ドローコール", "subtitle": "描画命令の設計", "author": "赤羽 亮", "publisher": "", "edition": "", "obi": {"enabled": true, "line1": "速さの正体。", "line2": "計測から削減まで", "price": "定価：本体4,800円＋税"}, "accent": "", "image": "", "seed": 10014},
+ {"id": 15, "series": "TECH_HARD", "variant": "", "title": "座標系の教科書", "subtitle": "", "author": "諸岡 泰", "publisher": "", "edition": "第2版", "obi": {"enabled": true, "line1": "もう間違えない。", "line2": "主要ツール12種の対応表つき", "price": "定価：本体4,200円＋税"}, "accent": "", "image": "", "seed": 10015},
+ {"id": 16, "series": "TECH_HARD", "variant": "", "title": "シェーダー完全読解", "subtitle": "一行ずつ理解する", "author": "湯浅 冬彦", "publisher": "", "edition": "", "obi": {"enabled": true, "line1": "一行ずつ、わかる。", "line2": "章末演習128問", "price": "定価：本体5,200円＋税"}, "accent": "", "image": "", "seed": 10016},
+ {"id": 17, "series": "TECH_HARD", "variant": "", "title": "ライトベイク|実践", "subtitle": "設定値の意味", "author": "小谷 佑", "publisher": "", "edition": "", "obi": {"enabled": true, "line1": "焼く前に読む本。", "line2": "全パラメータを説明する", "price": "定価：本体4,600円＋税"}, "accent": "", "image": "", "seed": 10017},
+ {"id": 18, "series": "TECH_HARD", "variant": "", "title": "積みゲー|消化の作法", "subtitle": "選定・着手・完走", "author": "塚本 遊", "publisher": "", "edition": "第4版", "obi": {"enabled": true, "line1": "買った日が、最盛期。", "line2": "消化順序決定チャート付", "price": "定価：本体4,400円＋税"}, "accent": "", "image": "", "seed": 10018},
+ {"id": 19, "series": "TECH_HARD", "variant": "", "title": "オクルージョン|カリング|徹底攻略", "subtitle": "", "author": "岸 麻里", "publisher": "", "edition": "", "obi": {"enabled": true, "line1": "見えないものは、描かない。", "line2": "設定と検証の全手順", "price": "定価：本体4,800円＋税"}, "accent": "", "image": "", "seed": 10019},
+ {"id": 20, "series": "TECH_HARD", "variant": "", "title": "PhysBone|制御大全", "subtitle": "揺れの設計", "author": "鵜飼 悠人", "publisher": "", "edition": "", "obi": {"enabled": true, "line1": "揺れを、支配する。", "line2": "パラメータ全項目を解説", "price": "定価：本体4,200円＋税"}, "accent": "", "image": "", "seed": 10020},
+ {"id": 21, "series": "TECH_HARD", "variant": "", "title": "実践|メッシュ結合", "subtitle": "統合と分割の判断", "author": "白鳥 巧", "publisher": "", "edition": "", "obi": {"enabled": true, "line1": "一つにまとめる。", "line2": "結合前後の実測比較つき", "price": "定価：本体3,800円＋税"}, "accent": "", "image": "", "seed": 10021},
+ {"id": 22, "series": "TECH_HARD", "variant": "", "title": "Quest対応の|全て", "subtitle": "減量と審査", "author": "真柴 郁夫", "publisher": "", "edition": "第2版", "obi": {"enabled": true, "line1": "減らして、通す。", "line2": "審査基準と対策の決定版", "price": "定価：本体4,600円＋税"}, "accent": "", "image": "", "seed": 10022},
+ {"id": 23, "series": "TECH_NYUMON", "variant": "", "title": "はじめての|ライトベイク", "subtitle": "", "author": "三宅 ののか", "publisher": "", "edition": "第6版", "obi": {"enabled": true, "line1": "まず、焼いてみる。", "line2": "サンプル全収録", "price": "定価：本体2,600円＋税"}, "accent": "", "image": "", "seed": 10023},
+ {"id": 24, "series": "TECH_NYUMON", "variant": "", "title": "さわって覚える|シェーダー", "subtitle": "", "author": "遠山 かえで", "publisher": "", "edition": "", "obi": {"enabled": true, "line1": "つなぐだけ。", "line2": "ノード図で全部説明", "price": "定価：本体2,800円＋税"}, "accent": "", "image": "", "seed": 10024},
+ {"id": 25, "series": "TECH_NYUMON", "variant": "", "title": "やさしいUV展開", "subtitle": "", "author": "水上 りん", "publisher": "", "edition": "", "obi": {"enabled": true, "line1": "切って、開く。", "line2": "図解280点", "price": "定価：本体2,400円＋税"}, "accent": "", "image": "", "seed": 10025},
+ {"id": 26, "series": "TECH_NYUMON", "variant": "", "title": "上手に麺と|絡める技法10", "subtitle": "温玉のくずし方から", "author": "湯浅 まどか", "publisher": "", "edition": "", "obi": {"enabled": true, "line1": "黄身は、最後のたれ。", "line2": "うどん・そば・中華麺対応", "price": "定価：本体2,200円＋税"}, "accent": "", "image": "", "seed": 10026},
+ {"id": 27, "series": "TECH_NYUMON", "variant": "", "title": "1日でできるワールド", "subtitle": "", "author": "小森 ゆう", "publisher": "", "edition": "第3版", "obi": {"enabled": true, "line1": "今日、公開できます。", "line2": "手順を全部見せます", "price": "定価：本体2,600円＋税"}, "accent": "", "image": "", "seed": 10027},
+ {"id": 28, "series": "TECH_NYUMON", "variant": "", "title": "わかるコリジョン", "subtitle": "", "author": "浜田 まこと", "publisher": "", "edition": "", "obi": {"enabled": true, "line1": "すり抜けない床の作り方。", "line2": "つまずき別・原因の探し方", "price": "定価：本体2,400円＋税"}, "accent": "", "image": "", "seed": 10028},
+ {"id": 29, "series": "TECH_NYUMON", "variant": "", "title": "はじめてのUdonSharp", "subtitle": "", "author": "岩城 なつ", "publisher": "", "edition": "", "obi": {"enabled": true, "line1": "動かしながら覚える。", "line2": "コード全文掲載", "price": "定価：本体2,800円＋税"}, "accent": "", "image": "", "seed": 10029},
+ {"id": 30, "series": "TECH_NYUMON", "variant": "", "title": "マテリアルの|基本", "subtitle": "", "author": "北里 すず", "publisher": "", "edition": "", "obi": {"enabled": true, "line1": "見た目は、ここで決まる。", "line2": "設定項目をひとつずつ", "price": "定価：本体2,400円＋税"}, "accent": "", "image": "", "seed": 10030},
+ {"id": 31, "series": "EN_YELLOW", "variant": "", "title": "Notes on Lightmap Seams", "subtitle": "A Practical Survey", "author": "R. J. Ashbourne", "publisher": "", "edition": "", "obi": {"enabled": true, "line1": "継ぎ目の研究。", "line2": "原著第2版・洋書", "price": "定価：本体6,800円＋税"}, "accent": "", "image": "", "seed": 10031},
+ {"id": 32, "series": "EN_YELLOW", "variant": "", "title": "The Geometry of Occlusion", "subtitle": "", "author": "M. Delacroix", "publisher": "", "edition": "", "obi": {"enabled": true, "line1": "見えないものの幾何学。", "line2": "原著、ついに入荷。", "price": "定価：本体7,400円＋税"}, "accent": "", "image": "", "seed": 10032},
+ {"id": 33, "series": "EN_YELLOW", "variant": "", "title": "Studies in Vertex Weighting", "subtitle": "Volume I", "author": "H. Lindqvist", "publisher": "", "edition": "", "obi": {"enabled": true, "line1": "重みづけの理論。", "line2": "洋書・在庫僅少", "price": "定価：本体8,200円＋税"}, "accent": "", "image": "", "seed": 10033},
+ {"id": 34, "series": "EN_YELLOW", "variant": "", "title": "On the Persistence of Floaters", "subtitle": "", "author": "S. Aramaki", "publisher": "", "edition": "", "obi": {"enabled": true, "line1": "残るノイズの正体。", "line2": "原著第3版", "price": "定価：本体6,800円＋税"}, "accent": "", "image": "", "seed": 10034},
+ {"id": 35, "series": "EN_YELLOW", "variant": "", "title": "Toward a Theory of Draw Calls", "subtitle": "", "author": "P. Ventura", "publisher": "", "edition": "", "obi": {"enabled": true, "line1": "描画の理論へ。", "line2": "叢書 第58巻", "price": "定価：本体7,800円＋税"}, "accent": "", "image": "", "seed": 10035},
+ {"id": 36, "series": "EN_GEO", "variant": "", "title": "The Coordinate Problem", "subtitle": "Handedness, Units, and Regret", "author": "N. Okonkwo", "publisher": "", "edition": "", "obi": {"enabled": true, "line1": "右手か、左手か。", "line2": "原著、待望の入荷", "price": "定価：本体6,200円＋税"}, "accent": "", "image": "", "seed": 10036},
+ {"id": 37, "series": "EN_GEO", "variant": "", "title": "Draw Calls", "subtitle": "Counting What You Cannot See", "author": "L. Brandt", "publisher": "", "edition": "", "obi": {"enabled": true, "line1": "数えることから。", "line2": "洋書・限定入荷", "price": "定価：本体5,800円＋税"}, "accent": "", "image": "", "seed": 10037},
+ {"id": 38, "series": "EN_GEO", "variant": "", "title": "Scale and Unit", "subtitle": "", "author": "T. Halvorsen", "publisher": "", "edition": "", "obi": {"enabled": true, "line1": "1メートルとは何か。", "line2": "原著第4版", "price": "定価：本体6,400円＋税"}, "accent": "", "image": "", "seed": 10038},
+ {"id": 39, "series": "EN_GEO", "variant": "", "title": "Baking Light", "subtitle": "Notes on a Slow Process", "author": "A. Ferreira", "publisher": "", "edition": "", "obi": {"enabled": true, "line1": "静かな光の設計。", "line2": "洋書", "price": "定価：本体6,000円＋税"}, "accent": "", "image": "", "seed": 10039},
+ {"id": 40, "series": "EN_GEO", "variant": "", "title": "Surface Normals", "subtitle": "", "author": "K. Villanueva", "publisher": "", "edition": "", "obi": {"enabled": true, "line1": "面には、向きがある。", "line2": "原著、在庫あり", "price": "定価：本体5,800円＋税"}, "accent": "", "image": "", "seed": 10040},
+ {"id": 41, "series": "EN_CLASSIC", "variant": "framed", "title": "THE FORTY-SIXTH ROOM", "subtitle": "", "author": "Ambrose Holloway", "publisher": "", "edition": "", "obi": {"enabled": true, "line1": "屋敷は毎朝、組み替わる。", "line2": "古典叢書 41", "price": "定価：本体4,800円＋税"}, "accent": "", "seed": 10041, "figure": "medallion"},
+ {"id": 42, "series": "EN_CLASSIC", "variant": "framed", "title": "THE TENTH ASCENSION", "subtitle": "", "author": "Nathaniel Spiers", "publisher": "", "edition": "", "obi": {"enabled": true, "line1": "二重の難敵が登頂を阻む。", "line2": "古典叢書 42", "price": "定価：本体4,600円＋税"}, "accent": "", "seed": 10042, "figure": "pattern"},
+ {"id": 43, "series": "EN_CLASSIC", "variant": "framed", "title": "THE HIDDEN GEM", "subtitle": "", "author": "Beryl Whitmore", "publisher": "", "edition": "", "obi": {"enabled": true, "line1": "三度繰り返す。", "line2": "古典叢書 43", "price": "定価：本体4,600円＋税"}, "accent": "", "seed": 10043, "figure": "corners"},
+ {"id": 44, "series": "EN_CLASSIC", "variant": "bands", "title": "NIGHT WORK", "subtitle": "", "author": "Ivy Marchetti", "publisher": "", "edition": "", "obi": {"enabled": true, "line1": "夜の仕事。", "line2": "古典叢書 44", "price": "定価：本体4,400円＋税"}, "accent": "", "image": "", "seed": 10044},
+ {"id": 45, "series": "EN_CLASSIC", "variant": "bands", "title": "THE GRAND FINALE", "subtitle": "", "author": "Augustus Playfair", "publisher": "", "edition": "", "obi": {"enabled": true, "line1": "すべての幕を引こう。", "line2": "古典叢書 45", "price": "定価：本体4,400円＋税"}, "accent": "", "image": "", "seed": 10045},
+ {"id": 46, "series": "BIZ_DON", "variant": "gothic_don", "title": "1秒で|決める", "subtitle": "", "author": "沢渡 恭平", "publisher": "", "edition": "", "obi": {"enabled": true, "line1": "迷う時間が、いちばん高い。", "line2": "20万部突破", "price": "定価：本体1,600円＋税"}, "accent": "", "image": "", "seed": 10046},
+ {"id": 47, "series": "BIZ_DON", "variant": "gothic_don", "title": "やらない|ことを決める", "subtitle": "", "author": "有働 真理子", "publisher": "", "edition": "", "obi": {"enabled": true, "line1": "捨てると、進む。", "line2": "たちまち重版", "price": "定価：本体1,700円＋税"}, "accent": "", "image": "", "seed": 10047},
+ {"id": 48, "series": "BIZ_DON", "variant": "gothic_don", "title": "「あとで直す」をやめる", "subtitle": "", "author": "笠井 大地", "publisher": "", "edition": "", "obi": {"enabled": true, "line1": "その付箋、いつ剥がす。", "line2": "10万部突破", "price": "定価：本体1,600円＋税"}, "accent": "", "image": "", "seed": 10048},
+ {"id": 49, "series": "BIZ_DON", "variant": "gothic_don", "title": "締切は動く", "subtitle": "", "author": "梶原 徹", "publisher": "", "edition": "", "obi": {"enabled": true, "line1": "動かせばいい。", "line2": "発売2週間", "price": "定価：本体1,500円＋税"}, "accent": "", "image": "", "seed": 10049},
+ {"id": 50, "series": "BIZ_DON", "variant": "gothic_don", "title": "100MBの引っ越し", "subtitle": "", "author": "宗像 涼子", "publisher": "", "edition": "", "obi": {"enabled": true, "line1": "軽くすれば、届く。", "line2": "増刷決定", "price": "定価：本体1,700円＋税"}, "accent": "", "image": "", "seed": 10050},
+ {"id": 51, "series": "BIZ_DON", "variant": "gothic_don", "title": "明日から|本気を出す", "subtitle": "", "author": "後藤 明", "publisher": "", "edition": "", "obi": {"enabled": true, "line1": "今日は、助走。", "line2": "刊行延期、三回", "price": "定価：本体1,600円＋税"}, "accent": "", "image": "", "seed": 10051},
+ {"id": 52, "series": "BIZ_DON", "variant": "gothic_don", "title": "三日坊主の|続け方", "subtitle": "", "author": "三日市 望", "publisher": "", "edition": "", "obi": {"enabled": true, "line1": "三日を、何度でも。", "line2": "通算九百日の実績", "price": "定価：本体1,500円＋税"}, "accent": "", "image": "", "seed": 10052},
+ {"id": 53, "series": "BIZ_DON", "variant": "gothic_don", "title": "完成させる人の共通点", "subtitle": "", "author": "神谷 岳", "publisher": "", "edition": "", "obi": {"enabled": true, "line1": "あと一歩の差。", "line2": "重版出来", "price": "定価：本体1,700円＋税"}, "accent": "", "image": "", "seed": 10053},
+ {"id": 54, "series": "BIZ_DON", "variant": "mincho_hamidashi", "title": "やる気の待ち方", "subtitle": "", "author": "待田 悠", "publisher": "", "edition": "", "obi": {"enabled": true, "line1": "来ないなら、寝る。", "line2": "果報は寝て待て", "price": "定価：本体1,800円＋税"}, "accent": "", "image": "", "seed": 10054},
+ {"id": 55, "series": "BIZ_DON", "variant": "mincho_hamidashi", "title": "「とりあえず」で生きる", "subtitle": "", "author": "麦倉 陽平", "publisher": "", "edition": "", "obi": {"enabled": true, "line1": "決断の九割は、それでいい。", "line2": "累計100万人実践", "price": "定価：本体1,700円＋税"}, "accent": "", "image": "", "seed": 10055},
+ {"id": 56, "series": "BIZ_DON", "variant": "mincho_hamidashi", "title": "二度寝の技術", "subtitle": "", "author": "常盤 ねむ", "publisher": "", "edition": "", "obi": {"enabled": true, "line1": "戦略的に、もう五分。", "line2": "布団の中で25万部", "price": "定価：本体1,700円＋税"}, "accent": "", "image": "", "seed": 10056},
+ {"id": 57, "series": "BIZ_DON", "variant": "mincho_hamidashi", "title": "続ける技術", "subtitle": "", "author": "菅野 郁美", "publisher": "", "edition": "", "obi": {"enabled": true, "line1": "毎日、少しずつ。", "line2": "ロングセラー", "price": "定価：本体1,600円＋税"}, "accent": "", "image": "", "seed": 10057},
+ {"id": 58, "series": "BIZ_FOIL", "variant": "", "title": "洗い物は、|明日の私へ", "subtitle": "", "author": "飛鳥 みお", "publisher": "", "edition": "", "obi": {"enabled": true, "line1": "明日の私は、強い。", "line2": "6刷", "price": "定価：本体2,600円＋税"}, "accent": "", "image": "", "seed": 10058},
+ {"id": 59, "series": "BIZ_FOIL", "variant": "", "title": "気づけば、夕方", "subtitle": "", "author": "夕凪 静", "publisher": "", "edition": "", "obi": {"enabled": true, "line1": "休日は、正しく無駄に。", "line2": "", "price": "定価：本体2,400円＋税"}, "accent": "", "image": "", "seed": 10059},
+ {"id": 60, "series": "BIZ_FOIL", "variant": "", "title": "沼の|歩き方", "subtitle": "", "author": "沼田 深志", "publisher": "", "edition": "", "obi": {"enabled": true, "line1": "入口は、いつも浅い。", "line2": "4刷", "price": "定価：本体2,400円＋税"}, "accent": "", "image": "", "seed": 10060},
+ {"id": 61, "series": "BIZ_FOIL", "variant": "", "title": "充電、三%", "subtitle": "", "author": "乾 三郎", "publisher": "", "edition": "", "obi": {"enabled": true, "line1": "残り、3秒。", "line2": "9刷", "price": "定価：本体2,200円＋税"}, "accent": "", "image": "", "seed": 10061},
+ {"id": 62, "series": "BIZ_FOIL", "variant": "", "title": "適量とはなにか", "subtitle": "", "author": "升田 宵", "publisher": "", "edition": "", "obi": {"enabled": true, "line1": "ほんのひとさじ。", "line2": "※個人差があります", "price": "定価：本体2,600円＋税"}, "accent": "", "image": "", "seed": 10062},
+ {"id": 63, "series": "BIZ_FOIL", "variant": "", "title": "見えない|ものを作る", "subtitle": "", "author": "長門 みずき", "publisher": "", "edition": "", "obi": {"enabled": true, "line1": "基礎は、見えない。", "line2": "", "price": "定価：本体2,800円＋税"}, "accent": "", "image": "", "seed": 10063},
+ {"id": 64, "series": "BIZ_FOIL", "variant": "", "title": "待つ力", "subtitle": "", "author": "南 敦", "publisher": "", "edition": "", "obi": {"enabled": true, "line1": "急がない人が、届く。", "line2": "12刷", "price": "定価：本体2,200円＋税"}, "accent": "", "image": "", "seed": 10064},
+ {"id": 65, "series": "BIZ_FOIL", "variant": "", "title": "一人で|始める", "subtitle": "", "author": "都築 香乃", "publisher": "", "edition": "", "obi": {"enabled": true, "line1": "はじまりは、いつも一人。", "line2": "", "price": "定価：本体2,400円＋税"}, "accent": "", "image": "", "seed": 10065},
+ {"id": 66, "series": "DOJIN_BETA", "variant": "", "title": "ウェイトペイント|無理心中", "subtitle": "", "author": "", "publisher": "頂点操作研究会", "edition": "総集編", "obi": {"enabled": true, "line1": "もう泣かない。", "line2": "頂点操作研究会 新刊", "price": "頒布価格 ¥1,200"}, "accent": "", "image": "", "seed": 10066},
+ {"id": 67, "series": "DOJIN_BETA", "variant": "", "title": "セーブデータ、|何個作る？", "subtitle": "", "author": "", "publisher": "夜間ベイク部", "edition": "増補版", "obi": {"enabled": true, "line1": "念のためが、増えていく。", "line2": "アンケート五百件集計", "price": "頒布価格 ¥1,000"}, "accent": "", "image": "", "seed": 10067},
+ {"id": 68, "series": "DOJIN_BETA", "variant": "", "title": "なぜUnityは|再起動すると直るのか", "subtitle": "", "author": "", "publisher": "ポリゴン漁協", "edition": "", "obi": {"enabled": true, "line1": "誰も知らない。", "line2": "調査記録56ページ", "price": "頒布価格 ¥800"}, "accent": "", "image": "", "seed": 10068},
+ {"id": 69, "series": "DOJIN_BETA", "variant": "", "title": "頂点マージ|職人の朝は早い", "subtitle": "", "author": "", "publisher": "すやすや技研", "edition": "", "obi": {"enabled": true, "line1": "一点ずつ、丁寧に。", "line2": "すやすや技研 新刊", "price": "頒布価格 ¥1,000"}, "accent": "", "image": "", "seed": 10069},
+ {"id": 70, "series": "DOJIN_BETA", "variant": "", "title": "メモリーカードって|なんですか", "subtitle": "", "author": "", "publisher": "頂点操作研究会", "edition": "", "obi": {"enabled": true, "line1": "その衝撃、十五ブロック。", "line2": "世代間証言集", "price": "頒布価格 ¥1,000"}, "accent": "", "image": "", "seed": 10070},
+ {"id": 71, "series": "DOJIN_BETA", "variant": "", "title": "難易度、|どれにします？", "subtitle": "", "author": "", "publisher": "夜間ベイク部", "edition": "第2版", "obi": {"enabled": true, "line1": "初見は、ノーマルで。", "line2": "イージー派の反論収録", "price": "頒布価格 ¥1,200"}, "accent": "", "image": "", "seed": 10071},
+ {"id": 72, "series": "DOJIN_BETA", "variant": "", "title": "ネタバレせずに|語る技法100", "subtitle": "", "author": "", "publisher": "ポリゴン漁協", "edition": "第3版", "obi": {"enabled": true, "line1": "本文の九割が、伏字。", "line2": "ネタバレ回避装丁", "price": "頒布価格 ¥1,000"}, "accent": "", "image": "", "seed": 10072},
+ {"id": 73, "series": "DOJIN_BETA", "variant": "", "title": "Update()に全部書く", "subtitle": "", "author": "", "publisher": "すやすや技研", "edition": "", "obi": {"enabled": true, "line1": "そして、その報い。", "line2": "すやすや技研 新刊", "price": "頒布価格 ¥800"}, "accent": "", "image": "", "seed": 10073},
+ {"id": 74, "series": "DOJIN_BETA", "variant": "", "title": "Debug.Logの|墓場", "subtitle": "", "author": "", "publisher": "頂点操作研究会", "edition": "", "obi": {"enabled": true, "line1": "消し忘れの記録。", "line2": "頂点操作研究会", "price": "頒布価格 ¥800"}, "accent": "", "image": "", "seed": 10074},
+ {"id": 75, "series": "DOJIN_BETA", "variant": "", "title": "法線反転の|心理学", "subtitle": "", "author": "", "publisher": "夜間ベイク部", "edition": "", "obi": {"enabled": true, "line1": "なぜ裏返るのか。", "line2": "夜間ベイク部 新刊", "price": "頒布価格 ¥1,000"}, "accent": "", "image": "", "seed": 10075},
+ {"id": 76, "series": "DOJIN_BETA", "variant": "", "title": "シームは|告白である", "subtitle": "", "author": "", "publisher": "ポリゴン漁協", "edition": "", "obi": {"enabled": true, "line1": "どこで切るか。", "line2": "ポリゴン漁協 新刊", "price": "頒布価格 ¥1,200"}, "accent": "", "image": "", "seed": 10076},
+ {"id": 77, "series": "DOJIN_BETA", "variant": "", "title": "ミラー適用後|症候群", "subtitle": "", "author": "", "publisher": "すやすや技研", "edition": "改訂版", "obi": {"enabled": true, "line1": "適用は、慎重に。", "line2": "対処フロー図つき", "price": "頒布価格 ¥1,000"}, "accent": "", "image": "", "seed": 10077},
+ {"id": 78, "series": "DOJIN_POP", "variant": "", "title": "たのしいリトポ", "subtitle": "", "author": "", "publisher": "すやすや技研", "edition": "", "obi": {"enabled": true, "line1": "たのしくやろう。", "line2": "すやすや技研 新刊", "price": "頒布価格 ¥800"}, "accent": "", "image": "", "seed": 10078},
+ {"id": 79, "series": "DOJIN_POP", "variant": "", "title": "すぐ折れる|ボーン", "subtitle": "", "author": "", "publisher": "ポリゴン漁協", "edition": "", "obi": {"enabled": true, "line1": "折れない入れ方。", "line2": "ポリゴン漁協", "price": "頒布価格 ¥800"}, "accent": "", "image": "", "seed": 10079},
+ {"id": 80, "series": "DOJIN_POP", "variant": "", "title": "ボーンに|名前をつける", "subtitle": "", "author": "", "publisher": "頂点操作研究会", "edition": "", "obi": {"enabled": true, "line1": "名前は、未来への手紙。", "line2": "命名規則テンプレ付", "price": "頒布価格 ¥1,000"}, "accent": "", "image": "", "seed": 10080},
+ {"id": 81, "series": "DOJIN_POP", "variant": "", "title": "ゆるふわ|最適化", "subtitle": "", "author": "", "publisher": "夜間ベイク部", "edition": "", "obi": {"enabled": true, "line1": "がんばらない軽量化。", "line2": "夜間ベイク部 新刊", "price": "頒布価格 ¥1,000"}, "accent": "", "image": "", "seed": 10081},
+ {"id": 82, "series": "DOJIN_POP", "variant": "", "title": "きれいなUVの話", "subtitle": "", "author": "", "publisher": "すやすや技研", "edition": "", "obi": {"enabled": true, "line1": "見た目が変わる。", "line2": "作例12点", "price": "頒布価格 ¥800"}, "accent": "", "image": "", "seed": 10082},
+ {"id": 83, "series": "DOJIN_POP", "variant": "", "title": "マテリアルが|増える", "subtitle": "", "author": "", "publisher": "頂点操作研究会", "edition": "", "obi": {"enabled": true, "line1": "増やさない工夫。", "line2": "頂点操作研究会", "price": "頒布価格 ¥800"}, "accent": "", "image": "", "seed": 10083},
+ {"id": 84, "series": "DOJIN_POP", "variant": "", "title": "ゆれもの入門", "subtitle": "", "author": "", "publisher": "夜間ベイク部", "edition": "", "obi": {"enabled": true, "line1": "はじめての揺れ。", "line2": "設定値サンプル付", "price": "頒布価格 ¥1,000"}, "accent": "", "image": "", "seed": 10084},
+ {"id": 85, "series": "DOJIN_POP", "variant": "", "title": "Ctrl+Z連打の限界", "subtitle": "", "author": "", "publisher": "ポリゴン漁協", "edition": "", "obi": {"enabled": true, "line1": "戻れないときの話。", "line2": "ポリゴン漁協 新刊", "price": "頒布価格 ¥800"}, "accent": "", "image": "", "seed": 10085},
+ {"id": 86, "series": "BUNGEI_SHIRO", "variant": "", "title": "保存しましたか", "subtitle": "", "author": "槙 冬子", "publisher": "", "edition": "", "obi": {"enabled": true, "line1": "まだ、答えていない。", "line2": "", "price": "定価：本体1,800円＋税"}, "accent": "", "image": "", "seed": 10086},
+ {"id": 87, "series": "BUNGEI_SHIRO", "variant": "", "title": "オリオンは|夏の季語", "subtitle": "", "author": "南風原 澄", "publisher": "", "edition": "", "obi": {"enabled": true, "line1": "よく冷えた、五・七・五。", "line2": "", "price": "定価：本体1,700円＋税"}, "accent": "", "image": "", "seed": 10087},
+ {"id": 88, "series": "BUNGEI_SHIRO", "variant": "", "title": "北海道|豚丼と温泉の旅", "subtitle": "バイクで三百キロ", "author": "茅野 実茶", "publisher": "", "edition": "", "obi": {"enabled": true, "line1": "湯と飯で、走る。", "line2": "", "price": "定価：本体1,700円＋税"}, "accent": "", "image": "", "seed": 10088},
+ {"id": 89, "series": "BUNGEI_SHIRO", "variant": "", "title": "誰も見ない場所", "subtitle": "", "author": "羽鳥 芳", "publisher": "", "edition": "", "obi": {"enabled": true, "line1": "そこを、丁寧に。", "line2": "4刷", "price": "定価：本体1,800円＋税"}, "accent": "", "image": "", "seed": 10089},
+ {"id": 90, "series": "BUNGEI_SHIRO", "variant": "", "title": "上司の|「ちょっといい？」|百選", "subtitle": "", "author": "神谷 呼子", "publisher": "", "edition": "", "obi": {"enabled": true, "line1": "軽い声ほど、重い。", "line2": "金曜夕方篇を収録", "price": "定価：本体1,900円＋税"}, "accent": "", "image": "", "seed": 10090},
+ {"id": 91, "series": "BUNGEI_SHIRO", "variant": "", "title": "ズボラ飯たち", "subtitle": "レンジだけで作る", "author": "温水 ゆるり", "publisher": "", "edition": "", "obi": {"enabled": true, "line1": "六百ワットで、生きている。", "line2": "第13回 みぎわ新人賞", "price": "定価：本体1,700円＋税"}, "accent": "", "image": "", "seed": 10091},
+ {"id": 92, "series": "BUNGEI_SHIRO", "variant": "", "title": "やり直しの午後", "subtitle": "", "author": "南部 いく", "publisher": "", "edition": "", "obi": {"enabled": true, "line1": "もう一度、はじめから。", "line2": "", "price": "定価：本体1,800円＋税"}, "accent": "", "image": "", "seed": 10092},
+ {"id": 93, "series": "BUNGEI_SHIRO", "variant": "", "title": "眠らない部屋", "subtitle": "", "author": "柊 律子", "publisher": "", "edition": "", "obi": {"enabled": true, "line1": "明かりは、まだ消えない。", "line2": "7刷", "price": "定価：本体1,700円＋税"}, "accent": "", "image": "", "seed": 10093},
+ {"id": 94, "series": "BUNGEI_LAND", "variant": "galli", "title": "北の岬まで", "subtitle": "To the Northern Cape", "author": "アンナ・レーヴェンハウプト", "publisher": "", "edition": "", "obi": {"enabled": true, "line1": "言葉の景色が変わる。", "line2": "新訳決定版", "price": "定価：本体2,800円＋税"}, "accent": "", "seed": 10094, "translator": "高瀬 みなと"},
+ {"id": 95, "series": "BUNGEI_LAND", "variant": "ikb", "title": "光の測り方", "subtitle": "The Measure of Light", "author": "ギー・モランジュ", "publisher": "", "edition": "", "obi": {"enabled": true, "line1": "静かな傑作。", "line2": "17か国で翻訳", "price": "定価：本体2,600円＋税"}, "accent": "", "seed": 10095, "translator": "諏訪 律"},
+ {"id": 96, "series": "BUNGEI_LAND", "variant": "galli", "title": "石が覚えていること", "subtitle": "What the Stone Remembers", "author": "エリス・ハーヴィル", "publisher": "", "edition": "", "obi": {"enabled": true, "line1": "土地は、記憶する。", "line2": "初邦訳", "price": "定価：本体2,900円＋税"}, "accent": "", "seed": 10096, "translator": "東 千代"},
+ {"id": 97, "series": "BUNGEI_LAND", "variant": "ikb", "title": "名前のない地図", "subtitle": "A Map Without Names", "author": "ヨナス・ベルイ", "publisher": "", "edition": "", "obi": {"enabled": true, "line1": "地図にない場所へ。", "line2": "新訳", "price": "定価：本体2,600円＋税"}, "accent": "", "seed": 10097, "translator": "白川 郁"},
+ {"id": 98, "series": "BUNGEI_LAND", "variant": "marber", "title": "冬の観測所", "subtitle": "The Winter Station", "author": "マルタ・キーレン", "publisher": "", "edition": "", "obi": {"enabled": true, "line1": "白い光の中で。", "line2": "初邦訳", "price": "定価：本体2,700円＋税"}, "accent": "", "seed": 10098, "translator": "森下 咲良"},
+ {"id": 99, "series": "BUNGEI_LAND", "variant": "galli", "title": "未踏の岸", "subtitle": "The Untrodden Shore", "author": "R・オルセン", "publisher": "", "edition": "", "obi": {"enabled": true, "line1": "まだ誰も歩いていない。", "line2": "新訳決定版", "price": "定価：本体2,400円＋税"}, "accent": "", "seed": 10099, "translator": "藤堂 悠"},
+ {"id": 100, "series": "BUNGEI_LAND", "variant": "galli", "title": "川はいつも同じではない", "subtitle": "The River Is Never the Same", "author": "クレア・ダンフォース", "publisher": "", "edition": "", "obi": {"enabled": true, "line1": "同じ川に、二度は入れない。", "line2": "著者最後の長編", "price": "定価：本体3,000円＋税"}, "accent": "", "seed": 10100, "translator": "三崎 灯"}
+];
+
+/* ==========================================================================
+   21. UI 配線
+   ========================================================================== */
+document.getElementById('btnDemo').addEventListener('click', () => {
+  document.getElementById('json').value = JSON.stringify(BOOKS100, null, 1);
+  log('ok', 'デモ16冊を読み込んだ（12シリーズ + variant 全4種をカバー）');
+});
+document.getElementById('btnValidate').addEventListener('click', () => {
+  clearLog();
+  try{ const l = parseBooks(document.getElementById('json').value);
+       if(validateBooks(l)) log('ok', '検証OK'); }
+  catch(e){ log('err', 'JSON 解析に失敗: ' + e.message); }
+});
+document.getElementById('btnGen').addEventListener('click', () => {
+  const btn = document.getElementById('btnGen'); btn.disabled = true;
+  generateAll().catch(e => { log('err', '生成に失敗: ' + e.message); console.error(e); })
+               .finally(() => { btn.disabled = false; });
+});
+document.getElementById('btnAtlas').addEventListener('click', saveAtlas);
+document.getElementById('btnUv').addEventListener('click', saveUv);
+document.getElementById('btnMaster').addEventListener('click', saveMaster);
+document.querySelectorAll('input[name=zoom]').forEach(r => r.addEventListener('change', drawAtlasView));
+document.getElementById('showGrid').addEventListener('change', drawAtlasView);
+document.querySelectorAll('input[name=pz]').forEach(r => r.addEventListener('change', () => selectBook(SELECTED)));
+
+/* 起動時 */
+document.getElementById('json').value = JSON.stringify(BOOKS100, null, 1);
+log('', `マス ${CELL_W}×${CELL_H} / 表紙 ${COVER_W}×${COVER_H} / 背 ${SPINE_W} / マスター×${MASTER_SCALE}`);
+log('', '[全冊生成] を押すとフォント読み込み後に描画します。');
+window.__tool = { generateAll, renderCell, SERIES, BOOKS100,
+                  get UV(){ return UV; }, get atlas(){ return atlasCv; },
+                  get books(){ return BOOKS; }, ensureFonts, collectGlyphs };
+</script>
+</body>
+</html>

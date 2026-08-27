@@ -1,0 +1,1902 @@
+[
+ {
+  "id": 1,
+  "series": "TECH_FIELD",
+  "variant": "",
+  "title": "いなり百景",
+  "subtitle": "東西、甘さの旅",
+  "author": "稲城 めぐる",
+  "publisher": "",
+  "edition": "",
+  "obi": {
+   "enabled": true,
+   "line1": "百個目も、甘い。",
+   "line2": "巻末付録・干瓢巻き相性表",
+   "price": "定価：本体3,200円＋税"
+  },
+  "accent": "",
+  "seed": 10001,
+  "figure": "strings"
+ },
+ {
+  "id": 2,
+  "series": "TECH_FIELD",
+  "variant": "",
+  "title": "丼の地層学",
+  "subtitle": "断面から読むカツ丼",
+  "author": "里見 深",
+  "publisher": "",
+  "edition": "",
+  "obi": {
+   "enabled": true,
+   "line1": "衣は、語る。",
+   "line2": "断面図版四十点収録",
+   "price": "定価：本体3,000円＋税"
+  },
+  "accent": "",
+  "seed": 10002,
+  "figure": "cone"
+ },
+ {
+  "id": 3,
+  "series": "TECH_FIELD",
+  "variant": "",
+  "title": "フォトグラメトリ実践",
+  "subtitle": "現地とデスクの往復",
+  "author": "野々村 直",
+  "publisher": "",
+  "edition": "",
+  "obi": {
+   "enabled": true,
+   "line1": "現地で決まる。",
+   "line2": "持ち物・動線・撤収まで",
+   "price": "定価：本体3,600円＋税"
+  },
+  "accent": "",
+  "seed": 10003,
+  "figure": "polysphere"
+ },
+ {
+  "id": 4,
+  "series": "TECH_FIELD",
+  "variant": "",
+  "title": "焼きそばパン図譜",
+  "subtitle": "挟むという文明",
+  "author": "麦田 稔",
+  "publisher": "",
+  "edition": "",
+  "obi": {
+   "enabled": true,
+   "line1": "炭水化物に、炭水化物を。",
+   "line2": "全国調査つき",
+   "price": "定価：本体3,400円＋税"
+  },
+  "accent": "",
+  "seed": 10004,
+  "figure": "crystal"
+ },
+ {
+  "id": 5,
+  "series": "TECH_FIELD",
+  "variant": "",
+  "title": "理想の餃子を|求めて",
+  "subtitle": "焼き面からの報告",
+  "author": "羽田 圭",
+  "publisher": "",
+  "edition": "",
+  "obi": {
+   "enabled": true,
+   "line1": "羽根は、広ければいいのか。",
+   "line2": "焼き面写生三十点",
+   "price": "定価：本体4,200円＋税"
+  },
+  "accent": "",
+  "seed": 10005,
+  "figure": "saddle"
+ },
+ {
+  "id": 6,
+  "series": "TECH_FIELD",
+  "variant": "",
+  "title": "麻婆の火山学",
+  "subtitle": "沸きたつ丼の観察",
+  "author": "辛島 拓",
+  "publisher": "",
+  "edition": "",
+  "obi": {
+   "enabled": true,
+   "line1": "辛さは、地熱である。",
+   "line2": "山椒の分布図つき",
+   "price": "定価：本体3,200円＋税"
+  },
+  "accent": "",
+  "seed": 10006,
+  "figure": "saddle"
+ },
+ {
+  "id": 7,
+  "series": "TECH_FIELD",
+  "variant": "",
+  "title": "緋毛氈と野点傘",
+  "subtitle": "茶屋の赤の研究",
+  "author": "野々宮 紅",
+  "publisher": "",
+  "edition": "",
+  "obi": {
+   "enabled": true,
+   "line1": "うまさの三割は、景色。",
+   "line2": "全国の赤・実測色見本つき",
+   "price": "定価：本体2,800円＋税"
+  },
+  "accent": "",
+  "seed": 10007,
+  "figure": "cone"
+ },
+ {
+  "id": 8,
+  "series": "TECH_FIELD",
+  "variant": "",
+  "title": "洋食屋|四十軒の観察",
+  "subtitle": "合い盛りの謎",
+  "author": "大森 衛",
+  "publisher": "",
+  "edition": "",
+  "obi": {
+   "enabled": true,
+   "line1": "なぜ、同じ皿にいるのか。",
+   "line2": "お子様ランチは対象外",
+   "price": "定価：本体3,000円＋税"
+  },
+  "accent": "",
+  "seed": 10008,
+  "figure": "crystal"
+ },
+ {
+  "id": 9,
+  "series": "TECH_FIELD",
+  "variant": "",
+  "title": "マーカー配置の作法",
+  "subtitle": "",
+  "author": "南雲 いつき",
+  "publisher": "",
+  "edition": "",
+  "obi": {
+   "enabled": true,
+   "line1": "置き方で精度は決まる。",
+   "line2": "現場で使える配置パターン集",
+   "price": "定価：本体3,400円＋税"
+  },
+  "accent": "",
+  "seed": 10009,
+  "figure": "polysphere"
+ },
+ {
+  "id": 10,
+  "series": "TECH_FIELD",
+  "variant": "",
+  "title": "撮り直しに行く勇気",
+  "subtitle": "再撮影の意思決定",
+  "author": "楡井 康",
+  "publisher": "",
+  "edition": "",
+  "obi": {
+   "enabled": true,
+   "line1": "もう一度、現地へ。",
+   "line2": "やり直しの判断と段取り",
+   "price": "定価：本体2,800円＋税"
+  },
+  "accent": "",
+  "seed": 10010,
+  "figure": "strings"
+ },
+ {
+  "id": 11,
+  "series": "TECH_FIELD",
+  "variant": "",
+  "title": "NeRFから3DGSへ",
+  "subtitle": "引っ越しの記録",
+  "author": "篠塚 遥",
+  "publisher": "",
+  "edition": "",
+  "obi": {
+   "enabled": true,
+   "line1": "引っ越しの手順書。",
+   "line2": "データも設定も持っていく",
+   "price": "定価：本体3,600円＋税"
+  },
+  "accent": "",
+  "seed": 10011,
+  "figure": "polysphere"
+ },
+ {
+  "id": 12,
+  "series": "TECH_FIELD",
+  "variant": "",
+  "title": "実物ほど|良くない問題",
+  "subtitle": "",
+  "author": "久我 慎一",
+  "publisher": "",
+  "edition": "",
+  "obi": {
+   "enabled": true,
+   "line1": "なぜ物足りないのか。",
+   "line2": "質感の再現をあきらめない",
+   "price": "定価：本体3,200円＋税"
+  },
+  "accent": "",
+  "seed": 10012,
+  "figure": "saddle"
+ },
+ {
+  "id": 13,
+  "series": "TECH_HARD",
+  "variant": "",
+  "title": "軽量化大全",
+  "subtitle": "計測・削減・検証",
+  "author": "戸倉 健史",
+  "publisher": "",
+  "edition": "第3版",
+  "obi": {
+   "enabled": true,
+   "line1": "現場で戦える。",
+   "line2": "全424ページ／実測データ収録",
+   "price": "定価：本体5,600円＋税"
+  },
+  "accent": "",
+  "image": "",
+  "seed": 10013
+ },
+ {
+  "id": 14,
+  "series": "TECH_HARD",
+  "variant": "",
+  "title": "詳解|ドローコール",
+  "subtitle": "描画命令の設計",
+  "author": "赤羽 亮",
+  "publisher": "",
+  "edition": "",
+  "obi": {
+   "enabled": true,
+   "line1": "速さの正体。",
+   "line2": "計測から削減まで",
+   "price": "定価：本体4,800円＋税"
+  },
+  "accent": "",
+  "image": "",
+  "seed": 10014
+ },
+ {
+  "id": 15,
+  "series": "TECH_HARD",
+  "variant": "",
+  "title": "座標系の教科書",
+  "subtitle": "",
+  "author": "諸岡 泰",
+  "publisher": "",
+  "edition": "第2版",
+  "obi": {
+   "enabled": true,
+   "line1": "もう間違えない。",
+   "line2": "主要ツール12種の対応表つき",
+   "price": "定価：本体4,200円＋税"
+  },
+  "accent": "",
+  "image": "",
+  "seed": 10015
+ },
+ {
+  "id": 16,
+  "series": "TECH_HARD",
+  "variant": "",
+  "title": "シェーダー完全読解",
+  "subtitle": "一行ずつ理解する",
+  "author": "湯浅 冬彦",
+  "publisher": "",
+  "edition": "",
+  "obi": {
+   "enabled": true,
+   "line1": "一行ずつ、わかる。",
+   "line2": "章末演習128問",
+   "price": "定価：本体5,200円＋税"
+  },
+  "accent": "",
+  "image": "",
+  "seed": 10016
+ },
+ {
+  "id": 17,
+  "series": "TECH_HARD",
+  "variant": "",
+  "title": "ライトベイク|実践",
+  "subtitle": "設定値の意味",
+  "author": "小谷 佑",
+  "publisher": "",
+  "edition": "",
+  "obi": {
+   "enabled": true,
+   "line1": "焼く前に読む本。",
+   "line2": "全パラメータを説明する",
+   "price": "定価：本体4,600円＋税"
+  },
+  "accent": "",
+  "image": "",
+  "seed": 10017
+ },
+ {
+  "id": 18,
+  "series": "TECH_HARD",
+  "variant": "",
+  "title": "積みゲー|消化の作法",
+  "subtitle": "選定・着手・完走",
+  "author": "塚本 遊",
+  "publisher": "",
+  "edition": "第4版",
+  "obi": {
+   "enabled": true,
+   "line1": "買った日が、最盛期。",
+   "line2": "消化順序決定チャート付",
+   "price": "定価：本体4,400円＋税"
+  },
+  "accent": "",
+  "image": "",
+  "seed": 10018
+ },
+ {
+  "id": 19,
+  "series": "TECH_HARD",
+  "variant": "",
+  "title": "オクルージョン|カリング|徹底攻略",
+  "subtitle": "",
+  "author": "岸 麻里",
+  "publisher": "",
+  "edition": "",
+  "obi": {
+   "enabled": true,
+   "line1": "見えないものは、描かない。",
+   "line2": "設定と検証の全手順",
+   "price": "定価：本体4,800円＋税"
+  },
+  "accent": "",
+  "image": "",
+  "seed": 10019
+ },
+ {
+  "id": 20,
+  "series": "TECH_HARD",
+  "variant": "",
+  "title": "PhysBone|制御大全",
+  "subtitle": "揺れの設計",
+  "author": "鵜飼 悠人",
+  "publisher": "",
+  "edition": "",
+  "obi": {
+   "enabled": true,
+   "line1": "揺れを、支配する。",
+   "line2": "パラメータ全項目を解説",
+   "price": "定価：本体4,200円＋税"
+  },
+  "accent": "",
+  "image": "",
+  "seed": 10020
+ },
+ {
+  "id": 21,
+  "series": "TECH_HARD",
+  "variant": "",
+  "title": "実践|メッシュ結合",
+  "subtitle": "統合と分割の判断",
+  "author": "白鳥 巧",
+  "publisher": "",
+  "edition": "",
+  "obi": {
+   "enabled": true,
+   "line1": "一つにまとめる。",
+   "line2": "結合前後の実測比較つき",
+   "price": "定価：本体3,800円＋税"
+  },
+  "accent": "",
+  "image": "",
+  "seed": 10021
+ },
+ {
+  "id": 22,
+  "series": "TECH_HARD",
+  "variant": "",
+  "title": "Quest対応の|全て",
+  "subtitle": "減量と審査",
+  "author": "真柴 郁夫",
+  "publisher": "",
+  "edition": "第2版",
+  "obi": {
+   "enabled": true,
+   "line1": "減らして、通す。",
+   "line2": "審査基準と対策の決定版",
+   "price": "定価：本体4,600円＋税"
+  },
+  "accent": "",
+  "image": "",
+  "seed": 10022
+ },
+ {
+  "id": 23,
+  "series": "TECH_NYUMON",
+  "variant": "",
+  "title": "はじめての|ライトベイク",
+  "subtitle": "",
+  "author": "三宅 ののか",
+  "publisher": "",
+  "edition": "第6版",
+  "obi": {
+   "enabled": true,
+   "line1": "まず、焼いてみる。",
+   "line2": "サンプル全収録",
+   "price": "定価：本体2,600円＋税"
+  },
+  "accent": "",
+  "image": "",
+  "seed": 10023
+ },
+ {
+  "id": 24,
+  "series": "TECH_NYUMON",
+  "variant": "",
+  "title": "さわって覚える|シェーダー",
+  "subtitle": "",
+  "author": "遠山 かえで",
+  "publisher": "",
+  "edition": "",
+  "obi": {
+   "enabled": true,
+   "line1": "つなぐだけ。",
+   "line2": "ノード図で全部説明",
+   "price": "定価：本体2,800円＋税"
+  },
+  "accent": "",
+  "image": "",
+  "seed": 10024
+ },
+ {
+  "id": 25,
+  "series": "TECH_NYUMON",
+  "variant": "",
+  "title": "やさしいUV展開",
+  "subtitle": "",
+  "author": "水上 りん",
+  "publisher": "",
+  "edition": "",
+  "obi": {
+   "enabled": true,
+   "line1": "切って、開く。",
+   "line2": "図解280点",
+   "price": "定価：本体2,400円＋税"
+  },
+  "accent": "",
+  "image": "",
+  "seed": 10025
+ },
+ {
+  "id": 26,
+  "series": "TECH_NYUMON",
+  "variant": "",
+  "title": "上手に麺と|絡める技法10",
+  "subtitle": "温玉のくずし方から",
+  "author": "湯浅 まどか",
+  "publisher": "",
+  "edition": "",
+  "obi": {
+   "enabled": true,
+   "line1": "黄身は、最後のたれ。",
+   "line2": "うどん・そば・中華麺対応",
+   "price": "定価：本体2,200円＋税"
+  },
+  "accent": "",
+  "image": "",
+  "seed": 10026
+ },
+ {
+  "id": 27,
+  "series": "TECH_NYUMON",
+  "variant": "",
+  "title": "1日でできるワールド",
+  "subtitle": "",
+  "author": "小森 ゆう",
+  "publisher": "",
+  "edition": "第3版",
+  "obi": {
+   "enabled": true,
+   "line1": "今日、公開できます。",
+   "line2": "手順を全部見せます",
+   "price": "定価：本体2,600円＋税"
+  },
+  "accent": "",
+  "image": "",
+  "seed": 10027
+ },
+ {
+  "id": 28,
+  "series": "TECH_NYUMON",
+  "variant": "",
+  "title": "わかるコリジョン",
+  "subtitle": "",
+  "author": "浜田 まこと",
+  "publisher": "",
+  "edition": "",
+  "obi": {
+   "enabled": true,
+   "line1": "すり抜けない床の作り方。",
+   "line2": "つまずき別・原因の探し方",
+   "price": "定価：本体2,400円＋税"
+  },
+  "accent": "",
+  "image": "",
+  "seed": 10028
+ },
+ {
+  "id": 29,
+  "series": "TECH_NYUMON",
+  "variant": "",
+  "title": "はじめてのUdonSharp",
+  "subtitle": "",
+  "author": "岩城 なつ",
+  "publisher": "",
+  "edition": "",
+  "obi": {
+   "enabled": true,
+   "line1": "動かしながら覚える。",
+   "line2": "コード全文掲載",
+   "price": "定価：本体2,800円＋税"
+  },
+  "accent": "",
+  "image": "",
+  "seed": 10029
+ },
+ {
+  "id": 30,
+  "series": "TECH_NYUMON",
+  "variant": "",
+  "title": "マテリアルの|基本",
+  "subtitle": "",
+  "author": "北里 すず",
+  "publisher": "",
+  "edition": "",
+  "obi": {
+   "enabled": true,
+   "line1": "見た目は、ここで決まる。",
+   "line2": "設定項目をひとつずつ",
+   "price": "定価：本体2,400円＋税"
+  },
+  "accent": "",
+  "image": "",
+  "seed": 10030
+ },
+ {
+  "id": 31,
+  "series": "EN_YELLOW",
+  "variant": "",
+  "title": "Notes on Lightmap Seams",
+  "subtitle": "A Practical Survey",
+  "author": "R. J. Ashbourne",
+  "publisher": "",
+  "edition": "",
+  "obi": {
+   "enabled": true,
+   "line1": "継ぎ目の研究。",
+   "line2": "原著第2版・洋書",
+   "price": "定価：本体6,800円＋税"
+  },
+  "accent": "",
+  "image": "",
+  "seed": 10031
+ },
+ {
+  "id": 32,
+  "series": "EN_YELLOW",
+  "variant": "",
+  "title": "The Geometry of Occlusion",
+  "subtitle": "",
+  "author": "M. Delacroix",
+  "publisher": "",
+  "edition": "",
+  "obi": {
+   "enabled": true,
+   "line1": "見えないものの幾何学。",
+   "line2": "原著、ついに入荷。",
+   "price": "定価：本体7,400円＋税"
+  },
+  "accent": "",
+  "image": "",
+  "seed": 10032
+ },
+ {
+  "id": 33,
+  "series": "EN_YELLOW",
+  "variant": "",
+  "title": "Studies in Vertex Weighting",
+  "subtitle": "Volume I",
+  "author": "H. Lindqvist",
+  "publisher": "",
+  "edition": "",
+  "obi": {
+   "enabled": true,
+   "line1": "重みづけの理論。",
+   "line2": "洋書・在庫僅少",
+   "price": "定価：本体8,200円＋税"
+  },
+  "accent": "",
+  "image": "",
+  "seed": 10033
+ },
+ {
+  "id": 34,
+  "series": "EN_YELLOW",
+  "variant": "",
+  "title": "On the Persistence of Floaters",
+  "subtitle": "",
+  "author": "S. Aramaki",
+  "publisher": "",
+  "edition": "",
+  "obi": {
+   "enabled": true,
+   "line1": "残るノイズの正体。",
+   "line2": "原著第3版",
+   "price": "定価：本体6,800円＋税"
+  },
+  "accent": "",
+  "image": "",
+  "seed": 10034
+ },
+ {
+  "id": 35,
+  "series": "EN_YELLOW",
+  "variant": "",
+  "title": "Toward a Theory of Draw Calls",
+  "subtitle": "",
+  "author": "P. Ventura",
+  "publisher": "",
+  "edition": "",
+  "obi": {
+   "enabled": true,
+   "line1": "描画の理論へ。",
+   "line2": "叢書 第58巻",
+   "price": "定価：本体7,800円＋税"
+  },
+  "accent": "",
+  "image": "",
+  "seed": 10035
+ },
+ {
+  "id": 36,
+  "series": "EN_GEO",
+  "variant": "",
+  "title": "The Coordinate Problem",
+  "subtitle": "Handedness, Units, and Regret",
+  "author": "N. Okonkwo",
+  "publisher": "",
+  "edition": "",
+  "obi": {
+   "enabled": true,
+   "line1": "右手か、左手か。",
+   "line2": "原著、待望の入荷",
+   "price": "定価：本体6,200円＋税"
+  },
+  "accent": "",
+  "image": "",
+  "seed": 10036
+ },
+ {
+  "id": 37,
+  "series": "EN_GEO",
+  "variant": "",
+  "title": "Draw Calls",
+  "subtitle": "Counting What You Cannot See",
+  "author": "L. Brandt",
+  "publisher": "",
+  "edition": "",
+  "obi": {
+   "enabled": true,
+   "line1": "数えることから。",
+   "line2": "洋書・限定入荷",
+   "price": "定価：本体5,800円＋税"
+  },
+  "accent": "",
+  "image": "",
+  "seed": 10037
+ },
+ {
+  "id": 38,
+  "series": "EN_GEO",
+  "variant": "",
+  "title": "Scale and Unit",
+  "subtitle": "",
+  "author": "T. Halvorsen",
+  "publisher": "",
+  "edition": "",
+  "obi": {
+   "enabled": true,
+   "line1": "1メートルとは何か。",
+   "line2": "原著第4版",
+   "price": "定価：本体6,400円＋税"
+  },
+  "accent": "",
+  "image": "",
+  "seed": 10038
+ },
+ {
+  "id": 39,
+  "series": "EN_GEO",
+  "variant": "",
+  "title": "Baking Light",
+  "subtitle": "Notes on a Slow Process",
+  "author": "A. Ferreira",
+  "publisher": "",
+  "edition": "",
+  "obi": {
+   "enabled": true,
+   "line1": "静かな光の設計。",
+   "line2": "洋書",
+   "price": "定価：本体6,000円＋税"
+  },
+  "accent": "",
+  "image": "",
+  "seed": 10039
+ },
+ {
+  "id": 40,
+  "series": "EN_GEO",
+  "variant": "",
+  "title": "Surface Normals",
+  "subtitle": "",
+  "author": "K. Villanueva",
+  "publisher": "",
+  "edition": "",
+  "obi": {
+   "enabled": true,
+   "line1": "面には、向きがある。",
+   "line2": "原著、在庫あり",
+   "price": "定価：本体5,800円＋税"
+  },
+  "accent": "",
+  "image": "",
+  "seed": 10040
+ },
+ {
+  "id": 41,
+  "series": "EN_CLASSIC",
+  "variant": "framed",
+  "title": "THE FORTY-SIXTH ROOM",
+  "subtitle": "",
+  "author": "Ambrose Holloway",
+  "publisher": "",
+  "edition": "",
+  "obi": {
+   "enabled": true,
+   "line1": "屋敷は毎朝、組み替わる。",
+   "line2": "古典叢書 41",
+   "price": "定価：本体4,800円＋税"
+  },
+  "accent": "",
+  "seed": 10041,
+  "figure": "medallion"
+ },
+ {
+  "id": 42,
+  "series": "EN_CLASSIC",
+  "variant": "framed",
+  "title": "THE TENTH ASCENSION",
+  "subtitle": "",
+  "author": "Nathaniel Spiers",
+  "publisher": "",
+  "edition": "",
+  "obi": {
+   "enabled": true,
+   "line1": "二重の難敵が登頂を阻む。",
+   "line2": "古典叢書 42",
+   "price": "定価：本体4,600円＋税"
+  },
+  "accent": "",
+  "seed": 10042,
+  "figure": "pattern"
+ },
+ {
+  "id": 43,
+  "series": "EN_CLASSIC",
+  "variant": "framed",
+  "title": "THE HIDDEN GEM",
+  "subtitle": "",
+  "author": "Beryl Whitmore",
+  "publisher": "",
+  "edition": "",
+  "obi": {
+   "enabled": true,
+   "line1": "三度繰り返す。",
+   "line2": "古典叢書 43",
+   "price": "定価：本体4,600円＋税"
+  },
+  "accent": "",
+  "seed": 10043,
+  "figure": "corners"
+ },
+ {
+  "id": 44,
+  "series": "EN_CLASSIC",
+  "variant": "bands",
+  "title": "NIGHT WORK",
+  "subtitle": "",
+  "author": "Ivy Marchetti",
+  "publisher": "",
+  "edition": "",
+  "obi": {
+   "enabled": true,
+   "line1": "夜の仕事。",
+   "line2": "古典叢書 44",
+   "price": "定価：本体4,400円＋税"
+  },
+  "accent": "",
+  "image": "",
+  "seed": 10044
+ },
+ {
+  "id": 45,
+  "series": "EN_CLASSIC",
+  "variant": "bands",
+  "title": "THE GRAND FINALE",
+  "subtitle": "",
+  "author": "Augustus Playfair",
+  "publisher": "",
+  "edition": "",
+  "obi": {
+   "enabled": true,
+   "line1": "すべての幕を引こう。",
+   "line2": "古典叢書 45",
+   "price": "定価：本体4,400円＋税"
+  },
+  "accent": "",
+  "image": "",
+  "seed": 10045
+ },
+ {
+  "id": 46,
+  "series": "BIZ_DON",
+  "variant": "gothic_don",
+  "title": "1秒で|決める",
+  "subtitle": "",
+  "author": "沢渡 恭平",
+  "publisher": "",
+  "edition": "",
+  "obi": {
+   "enabled": true,
+   "line1": "迷う時間が、いちばん高い。",
+   "line2": "20万部突破",
+   "price": "定価：本体1,600円＋税"
+  },
+  "accent": "",
+  "image": "",
+  "seed": 10046
+ },
+ {
+  "id": 47,
+  "series": "BIZ_DON",
+  "variant": "gothic_don",
+  "title": "やらない|ことを決める",
+  "subtitle": "",
+  "author": "有働 真理子",
+  "publisher": "",
+  "edition": "",
+  "obi": {
+   "enabled": true,
+   "line1": "捨てると、進む。",
+   "line2": "たちまち重版",
+   "price": "定価：本体1,700円＋税"
+  },
+  "accent": "",
+  "image": "",
+  "seed": 10047
+ },
+ {
+  "id": 48,
+  "series": "BIZ_DON",
+  "variant": "gothic_don",
+  "title": "「あとで直す」をやめる",
+  "subtitle": "",
+  "author": "笠井 大地",
+  "publisher": "",
+  "edition": "",
+  "obi": {
+   "enabled": true,
+   "line1": "その付箋、いつ剥がす。",
+   "line2": "10万部突破",
+   "price": "定価：本体1,600円＋税"
+  },
+  "accent": "",
+  "image": "",
+  "seed": 10048
+ },
+ {
+  "id": 49,
+  "series": "BIZ_DON",
+  "variant": "gothic_don",
+  "title": "締切は動く",
+  "subtitle": "",
+  "author": "梶原 徹",
+  "publisher": "",
+  "edition": "",
+  "obi": {
+   "enabled": true,
+   "line1": "動かせばいい。",
+   "line2": "発売2週間",
+   "price": "定価：本体1,500円＋税"
+  },
+  "accent": "",
+  "image": "",
+  "seed": 10049
+ },
+ {
+  "id": 50,
+  "series": "BIZ_DON",
+  "variant": "gothic_don",
+  "title": "100MBの引っ越し",
+  "subtitle": "",
+  "author": "宗像 涼子",
+  "publisher": "",
+  "edition": "",
+  "obi": {
+   "enabled": true,
+   "line1": "軽くすれば、届く。",
+   "line2": "増刷決定",
+   "price": "定価：本体1,700円＋税"
+  },
+  "accent": "",
+  "image": "",
+  "seed": 10050
+ },
+ {
+  "id": 51,
+  "series": "BIZ_DON",
+  "variant": "gothic_don",
+  "title": "明日から|本気を出す",
+  "subtitle": "",
+  "author": "後藤 明",
+  "publisher": "",
+  "edition": "",
+  "obi": {
+   "enabled": true,
+   "line1": "今日は、助走。",
+   "line2": "刊行延期、三回",
+   "price": "定価：本体1,600円＋税"
+  },
+  "accent": "",
+  "image": "",
+  "seed": 10051
+ },
+ {
+  "id": 52,
+  "series": "BIZ_DON",
+  "variant": "gothic_don",
+  "title": "三日坊主の|続け方",
+  "subtitle": "",
+  "author": "三日市 望",
+  "publisher": "",
+  "edition": "",
+  "obi": {
+   "enabled": true,
+   "line1": "三日を、何度でも。",
+   "line2": "通算九百日の実績",
+   "price": "定価：本体1,500円＋税"
+  },
+  "accent": "",
+  "image": "",
+  "seed": 10052
+ },
+ {
+  "id": 53,
+  "series": "BIZ_DON",
+  "variant": "gothic_don",
+  "title": "完成させる人の共通点",
+  "subtitle": "",
+  "author": "神谷 岳",
+  "publisher": "",
+  "edition": "",
+  "obi": {
+   "enabled": true,
+   "line1": "あと一歩の差。",
+   "line2": "重版出来",
+   "price": "定価：本体1,700円＋税"
+  },
+  "accent": "",
+  "image": "",
+  "seed": 10053
+ },
+ {
+  "id": 54,
+  "series": "BIZ_DON",
+  "variant": "mincho_hamidashi",
+  "title": "やる気の待ち方",
+  "subtitle": "",
+  "author": "待田 悠",
+  "publisher": "",
+  "edition": "",
+  "obi": {
+   "enabled": true,
+   "line1": "来ないなら、寝る。",
+   "line2": "果報は寝て待て",
+   "price": "定価：本体1,800円＋税"
+  },
+  "accent": "",
+  "image": "",
+  "seed": 10054
+ },
+ {
+  "id": 55,
+  "series": "BIZ_DON",
+  "variant": "mincho_hamidashi",
+  "title": "「とりあえず」で生きる",
+  "subtitle": "",
+  "author": "麦倉 陽平",
+  "publisher": "",
+  "edition": "",
+  "obi": {
+   "enabled": true,
+   "line1": "決断の九割は、それでいい。",
+   "line2": "累計100万人実践",
+   "price": "定価：本体1,700円＋税"
+  },
+  "accent": "",
+  "image": "",
+  "seed": 10055
+ },
+ {
+  "id": 56,
+  "series": "BIZ_DON",
+  "variant": "mincho_hamidashi",
+  "title": "二度寝の技術",
+  "subtitle": "",
+  "author": "常盤 ねむ",
+  "publisher": "",
+  "edition": "",
+  "obi": {
+   "enabled": true,
+   "line1": "戦略的に、もう五分。",
+   "line2": "布団の中で25万部",
+   "price": "定価：本体1,700円＋税"
+  },
+  "accent": "",
+  "image": "",
+  "seed": 10056
+ },
+ {
+  "id": 57,
+  "series": "BIZ_DON",
+  "variant": "mincho_hamidashi",
+  "title": "続ける技術",
+  "subtitle": "",
+  "author": "菅野 郁美",
+  "publisher": "",
+  "edition": "",
+  "obi": {
+   "enabled": true,
+   "line1": "毎日、少しずつ。",
+   "line2": "ロングセラー",
+   "price": "定価：本体1,600円＋税"
+  },
+  "accent": "",
+  "image": "",
+  "seed": 10057
+ },
+ {
+  "id": 58,
+  "series": "BIZ_FOIL",
+  "variant": "",
+  "title": "洗い物は、|明日の私へ",
+  "subtitle": "",
+  "author": "飛鳥 みお",
+  "publisher": "",
+  "edition": "",
+  "obi": {
+   "enabled": true,
+   "line1": "明日の私は、強い。",
+   "line2": "6刷",
+   "price": "定価：本体2,600円＋税"
+  },
+  "accent": "",
+  "image": "",
+  "seed": 10058
+ },
+ {
+  "id": 59,
+  "series": "BIZ_FOIL",
+  "variant": "",
+  "title": "気づけば、夕方",
+  "subtitle": "",
+  "author": "夕凪 静",
+  "publisher": "",
+  "edition": "",
+  "obi": {
+   "enabled": true,
+   "line1": "休日は、正しく無駄に。",
+   "line2": "",
+   "price": "定価：本体2,400円＋税"
+  },
+  "accent": "",
+  "image": "",
+  "seed": 10059
+ },
+ {
+  "id": 60,
+  "series": "BIZ_FOIL",
+  "variant": "",
+  "title": "沼の|歩き方",
+  "subtitle": "",
+  "author": "沼田 深志",
+  "publisher": "",
+  "edition": "",
+  "obi": {
+   "enabled": true,
+   "line1": "入口は、いつも浅い。",
+   "line2": "4刷",
+   "price": "定価：本体2,400円＋税"
+  },
+  "accent": "",
+  "image": "",
+  "seed": 10060
+ },
+ {
+  "id": 61,
+  "series": "BIZ_FOIL",
+  "variant": "",
+  "title": "充電、三%",
+  "subtitle": "",
+  "author": "乾 三郎",
+  "publisher": "",
+  "edition": "",
+  "obi": {
+   "enabled": true,
+   "line1": "残り、3秒。",
+   "line2": "9刷",
+   "price": "定価：本体2,200円＋税"
+  },
+  "accent": "",
+  "image": "",
+  "seed": 10061
+ },
+ {
+  "id": 62,
+  "series": "BIZ_FOIL",
+  "variant": "",
+  "title": "適量とはなにか",
+  "subtitle": "",
+  "author": "升田 宵",
+  "publisher": "",
+  "edition": "",
+  "obi": {
+   "enabled": true,
+   "line1": "ほんのひとさじ。",
+   "line2": "※個人差があります",
+   "price": "定価：本体2,600円＋税"
+  },
+  "accent": "",
+  "image": "",
+  "seed": 10062
+ },
+ {
+  "id": 63,
+  "series": "BIZ_FOIL",
+  "variant": "",
+  "title": "見えない|ものを作る",
+  "subtitle": "",
+  "author": "長門 みずき",
+  "publisher": "",
+  "edition": "",
+  "obi": {
+   "enabled": true,
+   "line1": "基礎は、見えない。",
+   "line2": "",
+   "price": "定価：本体2,800円＋税"
+  },
+  "accent": "",
+  "image": "",
+  "seed": 10063
+ },
+ {
+  "id": 64,
+  "series": "BIZ_FOIL",
+  "variant": "",
+  "title": "待つ力",
+  "subtitle": "",
+  "author": "南 敦",
+  "publisher": "",
+  "edition": "",
+  "obi": {
+   "enabled": true,
+   "line1": "急がない人が、届く。",
+   "line2": "12刷",
+   "price": "定価：本体2,200円＋税"
+  },
+  "accent": "",
+  "image": "",
+  "seed": 10064
+ },
+ {
+  "id": 65,
+  "series": "BIZ_FOIL",
+  "variant": "",
+  "title": "一人で|始める",
+  "subtitle": "",
+  "author": "都築 香乃",
+  "publisher": "",
+  "edition": "",
+  "obi": {
+   "enabled": true,
+   "line1": "はじまりは、いつも一人。",
+   "line2": "",
+   "price": "定価：本体2,400円＋税"
+  },
+  "accent": "",
+  "image": "",
+  "seed": 10065
+ },
+ {
+  "id": 66,
+  "series": "DOJIN_BETA",
+  "variant": "",
+  "title": "ウェイトペイント|無理心中",
+  "subtitle": "",
+  "author": "",
+  "publisher": "頂点操作研究会",
+  "edition": "総集編",
+  "obi": {
+   "enabled": true,
+   "line1": "もう泣かない。",
+   "line2": "頂点操作研究会 新刊",
+   "price": "頒布価格 ¥1,200"
+  },
+  "accent": "",
+  "image": "",
+  "seed": 10066
+ },
+ {
+  "id": 67,
+  "series": "DOJIN_BETA",
+  "variant": "",
+  "title": "セーブデータ、|何個作る？",
+  "subtitle": "",
+  "author": "",
+  "publisher": "夜間ベイク部",
+  "edition": "増補版",
+  "obi": {
+   "enabled": true,
+   "line1": "念のためが、増えていく。",
+   "line2": "アンケート五百件集計",
+   "price": "頒布価格 ¥1,000"
+  },
+  "accent": "",
+  "image": "",
+  "seed": 10067
+ },
+ {
+  "id": 68,
+  "series": "DOJIN_BETA",
+  "variant": "",
+  "title": "なぜUnityは|再起動すると直るのか",
+  "subtitle": "",
+  "author": "",
+  "publisher": "ポリゴン漁協",
+  "edition": "",
+  "obi": {
+   "enabled": true,
+   "line1": "誰も知らない。",
+   "line2": "調査記録56ページ",
+   "price": "頒布価格 ¥800"
+  },
+  "accent": "",
+  "image": "",
+  "seed": 10068
+ },
+ {
+  "id": 69,
+  "series": "DOJIN_BETA",
+  "variant": "",
+  "title": "頂点マージ|職人の朝は早い",
+  "subtitle": "",
+  "author": "",
+  "publisher": "すやすや技研",
+  "edition": "",
+  "obi": {
+   "enabled": true,
+   "line1": "一点ずつ、丁寧に。",
+   "line2": "すやすや技研 新刊",
+   "price": "頒布価格 ¥1,000"
+  },
+  "accent": "",
+  "image": "",
+  "seed": 10069
+ },
+ {
+  "id": 70,
+  "series": "DOJIN_BETA",
+  "variant": "",
+  "title": "メモリーカードって|なんですか",
+  "subtitle": "",
+  "author": "",
+  "publisher": "頂点操作研究会",
+  "edition": "",
+  "obi": {
+   "enabled": true,
+   "line1": "その衝撃、十五ブロック。",
+   "line2": "世代間証言集",
+   "price": "頒布価格 ¥1,000"
+  },
+  "accent": "",
+  "image": "",
+  "seed": 10070
+ },
+ {
+  "id": 71,
+  "series": "DOJIN_BETA",
+  "variant": "",
+  "title": "難易度、|どれにします？",
+  "subtitle": "",
+  "author": "",
+  "publisher": "夜間ベイク部",
+  "edition": "第2版",
+  "obi": {
+   "enabled": true,
+   "line1": "初見は、ノーマルで。",
+   "line2": "イージー派の反論収録",
+   "price": "頒布価格 ¥1,200"
+  },
+  "accent": "",
+  "image": "",
+  "seed": 10071
+ },
+ {
+  "id": 72,
+  "series": "DOJIN_BETA",
+  "variant": "",
+  "title": "ネタバレせずに|語る技法100",
+  "subtitle": "",
+  "author": "",
+  "publisher": "ポリゴン漁協",
+  "edition": "第3版",
+  "obi": {
+   "enabled": true,
+   "line1": "本文の九割が、伏字。",
+   "line2": "ネタバレ回避装丁",
+   "price": "頒布価格 ¥1,000"
+  },
+  "accent": "",
+  "image": "",
+  "seed": 10072
+ },
+ {
+  "id": 73,
+  "series": "DOJIN_BETA",
+  "variant": "",
+  "title": "Update()に全部書く",
+  "subtitle": "",
+  "author": "",
+  "publisher": "すやすや技研",
+  "edition": "",
+  "obi": {
+   "enabled": true,
+   "line1": "そして、その報い。",
+   "line2": "すやすや技研 新刊",
+   "price": "頒布価格 ¥800"
+  },
+  "accent": "",
+  "image": "",
+  "seed": 10073
+ },
+ {
+  "id": 74,
+  "series": "DOJIN_BETA",
+  "variant": "",
+  "title": "Debug.Logの|墓場",
+  "subtitle": "",
+  "author": "",
+  "publisher": "頂点操作研究会",
+  "edition": "",
+  "obi": {
+   "enabled": true,
+   "line1": "消し忘れの記録。",
+   "line2": "頂点操作研究会",
+   "price": "頒布価格 ¥800"
+  },
+  "accent": "",
+  "image": "",
+  "seed": 10074
+ },
+ {
+  "id": 75,
+  "series": "DOJIN_BETA",
+  "variant": "",
+  "title": "法線反転の|心理学",
+  "subtitle": "",
+  "author": "",
+  "publisher": "夜間ベイク部",
+  "edition": "",
+  "obi": {
+   "enabled": true,
+   "line1": "なぜ裏返るのか。",
+   "line2": "夜間ベイク部 新刊",
+   "price": "頒布価格 ¥1,000"
+  },
+  "accent": "",
+  "image": "",
+  "seed": 10075
+ },
+ {
+  "id": 76,
+  "series": "DOJIN_BETA",
+  "variant": "",
+  "title": "シームは|告白である",
+  "subtitle": "",
+  "author": "",
+  "publisher": "ポリゴン漁協",
+  "edition": "",
+  "obi": {
+   "enabled": true,
+   "line1": "どこで切るか。",
+   "line2": "ポリゴン漁協 新刊",
+   "price": "頒布価格 ¥1,200"
+  },
+  "accent": "",
+  "image": "",
+  "seed": 10076
+ },
+ {
+  "id": 77,
+  "series": "DOJIN_BETA",
+  "variant": "",
+  "title": "ミラー適用後|症候群",
+  "subtitle": "",
+  "author": "",
+  "publisher": "すやすや技研",
+  "edition": "改訂版",
+  "obi": {
+   "enabled": true,
+   "line1": "適用は、慎重に。",
+   "line2": "対処フロー図つき",
+   "price": "頒布価格 ¥1,000"
+  },
+  "accent": "",
+  "image": "",
+  "seed": 10077
+ },
+ {
+  "id": 78,
+  "series": "DOJIN_POP",
+  "variant": "",
+  "title": "たのしいリトポ",
+  "subtitle": "",
+  "author": "",
+  "publisher": "すやすや技研",
+  "edition": "",
+  "obi": {
+   "enabled": true,
+   "line1": "たのしくやろう。",
+   "line2": "すやすや技研 新刊",
+   "price": "頒布価格 ¥800"
+  },
+  "accent": "",
+  "image": "",
+  "seed": 10078
+ },
+ {
+  "id": 79,
+  "series": "DOJIN_POP",
+  "variant": "",
+  "title": "すぐ折れる|ボーン",
+  "subtitle": "",
+  "author": "",
+  "publisher": "ポリゴン漁協",
+  "edition": "",
+  "obi": {
+   "enabled": true,
+   "line1": "折れない入れ方。",
+   "line2": "ポリゴン漁協",
+   "price": "頒布価格 ¥800"
+  },
+  "accent": "",
+  "image": "",
+  "seed": 10079
+ },
+ {
+  "id": 80,
+  "series": "DOJIN_POP",
+  "variant": "",
+  "title": "ボーンに|名前をつける",
+  "subtitle": "",
+  "author": "",
+  "publisher": "頂点操作研究会",
+  "edition": "",
+  "obi": {
+   "enabled": true,
+   "line1": "名前は、未来への手紙。",
+   "line2": "命名規則テンプレ付",
+   "price": "頒布価格 ¥1,000"
+  },
+  "accent": "",
+  "image": "",
+  "seed": 10080
+ },
+ {
+  "id": 81,
+  "series": "DOJIN_POP",
+  "variant": "",
+  "title": "ゆるふわ|最適化",
+  "subtitle": "",
+  "author": "",
+  "publisher": "夜間ベイク部",
+  "edition": "",
+  "obi": {
+   "enabled": true,
+   "line1": "がんばらない軽量化。",
+   "line2": "夜間ベイク部 新刊",
+   "price": "頒布価格 ¥1,000"
+  },
+  "accent": "",
+  "image": "",
+  "seed": 10081
+ },
+ {
+  "id": 82,
+  "series": "DOJIN_POP",
+  "variant": "",
+  "title": "きれいなUVの話",
+  "subtitle": "",
+  "author": "",
+  "publisher": "すやすや技研",
+  "edition": "",
+  "obi": {
+   "enabled": true,
+   "line1": "見た目が変わる。",
+   "line2": "作例12点",
+   "price": "頒布価格 ¥800"
+  },
+  "accent": "",
+  "image": "",
+  "seed": 10082
+ },
+ {
+  "id": 83,
+  "series": "DOJIN_POP",
+  "variant": "",
+  "title": "マテリアルが|増える",
+  "subtitle": "",
+  "author": "",
+  "publisher": "頂点操作研究会",
+  "edition": "",
+  "obi": {
+   "enabled": true,
+   "line1": "増やさない工夫。",
+   "line2": "頂点操作研究会",
+   "price": "頒布価格 ¥800"
+  },
+  "accent": "",
+  "image": "",
+  "seed": 10083
+ },
+ {
+  "id": 84,
+  "series": "DOJIN_POP",
+  "variant": "",
+  "title": "ゆれもの入門",
+  "subtitle": "",
+  "author": "",
+  "publisher": "夜間ベイク部",
+  "edition": "",
+  "obi": {
+   "enabled": true,
+   "line1": "はじめての揺れ。",
+   "line2": "設定値サンプル付",
+   "price": "頒布価格 ¥1,000"
+  },
+  "accent": "",
+  "image": "",
+  "seed": 10084
+ },
+ {
+  "id": 85,
+  "series": "DOJIN_POP",
+  "variant": "",
+  "title": "Ctrl+Z連打の限界",
+  "subtitle": "",
+  "author": "",
+  "publisher": "ポリゴン漁協",
+  "edition": "",
+  "obi": {
+   "enabled": true,
+   "line1": "戻れないときの話。",
+   "line2": "ポリゴン漁協 新刊",
+   "price": "頒布価格 ¥800"
+  },
+  "accent": "",
+  "image": "",
+  "seed": 10085
+ },
+ {
+  "id": 86,
+  "series": "BUNGEI_SHIRO",
+  "variant": "",
+  "title": "保存しましたか",
+  "subtitle": "",
+  "author": "槙 冬子",
+  "publisher": "",
+  "edition": "",
+  "obi": {
+   "enabled": true,
+   "line1": "まだ、答えていない。",
+   "line2": "",
+   "price": "定価：本体1,800円＋税"
+  },
+  "accent": "",
+  "image": "",
+  "seed": 10086
+ },
+ {
+  "id": 87,
+  "series": "BUNGEI_SHIRO",
+  "variant": "",
+  "title": "オリオンは|夏の季語",
+  "subtitle": "",
+  "author": "南風原 澄",
+  "publisher": "",
+  "edition": "",
+  "obi": {
+   "enabled": true,
+   "line1": "よく冷えた、五・七・五。",
+   "line2": "",
+   "price": "定価：本体1,700円＋税"
+  },
+  "accent": "",
+  "image": "",
+  "seed": 10087
+ },
+ {
+  "id": 88,
+  "series": "BUNGEI_SHIRO",
+  "variant": "",
+  "title": "北海道|豚丼と温泉の旅",
+  "subtitle": "バイクで三百キロ",
+  "author": "茅野 実茶",
+  "publisher": "",
+  "edition": "",
+  "obi": {
+   "enabled": true,
+   "line1": "湯と飯で、走る。",
+   "line2": "",
+   "price": "定価：本体1,700円＋税"
+  },
+  "accent": "",
+  "image": "",
+  "seed": 10088
+ },
+ {
+  "id": 89,
+  "series": "BUNGEI_SHIRO",
+  "variant": "",
+  "title": "誰も見ない場所",
+  "subtitle": "",
+  "author": "羽鳥 芳",
+  "publisher": "",
+  "edition": "",
+  "obi": {
+   "enabled": true,
+   "line1": "そこを、丁寧に。",
+   "line2": "4刷",
+   "price": "定価：本体1,800円＋税"
+  },
+  "accent": "",
+  "image": "",
+  "seed": 10089
+ },
+ {
+  "id": 90,
+  "series": "BUNGEI_SHIRO",
+  "variant": "",
+  "title": "上司の|「ちょっといい？」|百選",
+  "subtitle": "",
+  "author": "神谷 呼子",
+  "publisher": "",
+  "edition": "",
+  "obi": {
+   "enabled": true,
+   "line1": "軽い声ほど、重い。",
+   "line2": "金曜夕方篇を収録",
+   "price": "定価：本体1,900円＋税"
+  },
+  "accent": "",
+  "image": "",
+  "seed": 10090
+ },
+ {
+  "id": 91,
+  "series": "BUNGEI_SHIRO",
+  "variant": "",
+  "title": "ズボラ飯たち",
+  "subtitle": "レンジだけで作る",
+  "author": "温水 ゆるり",
+  "publisher": "",
+  "edition": "",
+  "obi": {
+   "enabled": true,
+   "line1": "六百ワットで、生きている。",
+   "line2": "第13回 みぎわ新人賞",
+   "price": "定価：本体1,700円＋税"
+  },
+  "accent": "",
+  "image": "",
+  "seed": 10091
+ },
+ {
+  "id": 92,
+  "series": "BUNGEI_SHIRO",
+  "variant": "",
+  "title": "やり直しの午後",
+  "subtitle": "",
+  "author": "南部 いく",
+  "publisher": "",
+  "edition": "",
+  "obi": {
+   "enabled": true,
+   "line1": "もう一度、はじめから。",
+   "line2": "",
+   "price": "定価：本体1,800円＋税"
+  },
+  "accent": "",
+  "image": "",
+  "seed": 10092
+ },
+ {
+  "id": 93,
+  "series": "BUNGEI_SHIRO",
+  "variant": "",
+  "title": "眠らない部屋",
+  "subtitle": "",
+  "author": "柊 律子",
+  "publisher": "",
+  "edition": "",
+  "obi": {
+   "enabled": true,
+   "line1": "明かりは、まだ消えない。",
+   "line2": "7刷",
+   "price": "定価：本体1,700円＋税"
+  },
+  "accent": "",
+  "image": "",
+  "seed": 10093
+ },
+ {
+  "id": 94,
+  "series": "BUNGEI_LAND",
+  "variant": "galli",
+  "title": "北の岬まで",
+  "subtitle": "To the Northern Cape",
+  "author": "アンナ・レーヴェンハウプト",
+  "publisher": "",
+  "edition": "",
+  "obi": {
+   "enabled": true,
+   "line1": "言葉の景色が変わる。",
+   "line2": "新訳決定版",
+   "price": "定価：本体2,800円＋税"
+  },
+  "accent": "",
+  "seed": 10094,
+  "translator": "高瀬 みなと"
+ },
+ {
+  "id": 95,
+  "series": "BUNGEI_LAND",
+  "variant": "ikb",
+  "title": "光の測り方",
+  "subtitle": "The Measure of Light",
+  "author": "ギー・モランジュ",
+  "publisher": "",
+  "edition": "",
+  "obi": {
+   "enabled": true,
+   "line1": "静かな傑作。",
+   "line2": "17か国で翻訳",
+   "price": "定価：本体2,600円＋税"
+  },
+  "accent": "",
+  "seed": 10095,
+  "translator": "諏訪 律"
+ },
+ {
+  "id": 96,
+  "series": "BUNGEI_LAND",
+  "variant": "galli",
+  "title": "石が覚えていること",
+  "subtitle": "What the Stone Remembers",
+  "author": "エリス・ハーヴィル",
+  "publisher": "",
+  "edition": "",
+  "obi": {
+   "enabled": true,
+   "line1": "土地は、記憶する。",
+   "line2": "初邦訳",
+   "price": "定価：本体2,900円＋税"
+  },
+  "accent": "",
+  "seed": 10096,
+  "translator": "東 千代"
+ },
+ {
+  "id": 97,
+  "series": "BUNGEI_LAND",
+  "variant": "ikb",
+  "title": "名前のない地図",
+  "subtitle": "A Map Without Names",
+  "author": "ヨナス・ベルイ",
+  "publisher": "",
+  "edition": "",
+  "obi": {
+   "enabled": true,
+   "line1": "地図にない場所へ。",
+   "line2": "新訳",
+   "price": "定価：本体2,600円＋税"
+  },
+  "accent": "",
+  "seed": 10097,
+  "translator": "白川 郁"
+ },
+ {
+  "id": 98,
+  "series": "BUNGEI_LAND",
+  "variant": "marber",
+  "title": "冬の観測所",
+  "subtitle": "The Winter Station",
+  "author": "マルタ・キーレン",
+  "publisher": "",
+  "edition": "",
+  "obi": {
+   "enabled": true,
+   "line1": "白い光の中で。",
+   "line2": "初邦訳",
+   "price": "定価：本体2,700円＋税"
+  },
+  "accent": "",
+  "seed": 10098,
+  "translator": "森下 咲良"
+ },
+ {
+  "id": 99,
+  "series": "BUNGEI_LAND",
+  "variant": "galli",
+  "title": "未踏の岸",
+  "subtitle": "The Untrodden Shore",
+  "author": "R・オルセン",
+  "publisher": "",
+  "edition": "",
+  "obi": {
+   "enabled": true,
+   "line1": "まだ誰も歩いていない。",
+   "line2": "新訳決定版",
+   "price": "定価：本体2,400円＋税"
+  },
+  "accent": "",
+  "seed": 10099,
+  "translator": "藤堂 悠"
+ },
+ {
+  "id": 100,
+  "series": "BUNGEI_LAND",
+  "variant": "galli",
+  "title": "川はいつも同じではない",
+  "subtitle": "The River Is Never the Same",
+  "author": "クレア・ダンフォース",
+  "publisher": "",
+  "edition": "",
+  "obi": {
+   "enabled": true,
+   "line1": "同じ川に、二度は入れない。",
+   "line2": "著者最後の長編",
+   "price": "定価：本体3,000円＋税"
+  },
+  "accent": "",
+  "seed": 10100,
+  "translator": "三崎 灯"
+ }
+]
