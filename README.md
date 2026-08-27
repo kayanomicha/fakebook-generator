@@ -9,12 +9,12 @@
 
 ## つかいかた
 
-1. **index.htmlを開く**
+1. **index.htmlを開く** or こちらにアクセス -> [https://kayanomicha.github.io/fakebook-generator/](https://kayanomicha.github.io/fakebook-generator/)
 2. **「全冊生成」を押す** — 100冊ぶんのデータは最初から入っています。フォントを
    読み込んでから描くので、少しだけのんびりお待ちください
 3. **「atlas 保存」を押す** — 表紙シートのPNG画像が保存されます
 
-これだけです。
+これだけです。このリポジトリにFBXとPNGもあるので、実はDLしてUnityに入れたらたぶん使えます。
 
 ## 自分の本に差し替えるには
 
